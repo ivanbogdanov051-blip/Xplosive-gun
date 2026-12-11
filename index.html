@@ -1279,7 +1279,7 @@ function updateThrown(dt){
 }
 
 // ============================================================ GIFTS
-const GIFT_N=38,GIFT_RESPAWN=25;
+const GIFT_N=58,GIFT_RESPAWN=25;
 const gifts=[];
 const WRAP=[0xd42a2a,0x22a040,0x2a5ad4,0xd4a020,0x9a3ad4,0xe8e8f4,0xff7a1a];
 const ribbonMat=new THREE.MeshStandardMaterial({color:0xffd35a,metalness:1,roughness:0.22,envMapIntensity:2,emissive:0x3a2200});
@@ -1288,7 +1288,7 @@ function topAt(x,z){const gx=Math.floor(x),gz=Math.floor(z),h=heightAt(x,z);for(
 {
   const grng=mulberry32(4242);
   for(let i=0;i<GIFT_N;i++){
-    const far=i>=28,r=far?215+grng()*110:6+grng()*195,an=grng()*Math.PI*2;
+    const far=(i>=28&&i<38)||i>=52,r=far?215+grng()*110:6+grng()*195,an=grng()*Math.PI*2;
     const x=Math.cos(an)*r,z=Math.sin(an)*r,y=topAt(x,z);
     const col=WRAP[i%WRAP.length];
     const g=new THREE.Group();
