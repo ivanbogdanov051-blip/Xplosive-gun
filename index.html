@@ -69,6 +69,7 @@ canvas{display:block}
 #tJump{right:calc(4vw + 108px);bottom:8vh;width:70px;height:70px}
 #tSlide{right:calc(4vw + 18px);bottom:calc(14vh + 108px);width:70px;height:70px}
 #tThrow{right:calc(4vw + 112px);bottom:calc(8vh + 84px);width:62px;height:62px;font-size:11px;display:none}
+#tDash{right:calc(4vw + 190px);bottom:8vh;width:62px;height:62px;font-size:11px;display:none}
 #tCam,#tBoard,#tMenu{top:12px;width:48px!important;height:34px!important;border-radius:10px!important;font-size:11px!important}
 #tMenu{right:12px}#tCam{right:68px}#tBoard{right:124px}
 #stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(10,16,36,.3);display:none}
@@ -107,7 +108,7 @@ body.touch #banner{font-size:26px}body.touch #bannersub{font-size:13px;top:calc(
   <div id="pups"></div>
   <div id="death"><h2>BLOWN UP!</h2><p id="deathby"></p><p id="respawnin"></p></div>
   <div id="board"><h3>SNOW VILLAGE · FREE FOR ALL</h3><table><thead><tr><th>PLAYER</th><th>KILLS</th><th>DEATHS</th></tr></thead><tbody id="boardbody"></tbody></table></div>
-  <div id="hint">Click = shoot (the recoil launches you) · Hold <b>SHIFT</b> to slide · Grab the glowing <b>🎁 gifts</b> for gun upgrades</div>
+  <div id="hint">Click = shoot (the recoil launches you) · Hold <b>SHIFT</b> to slide · Grab the glowing <b>🎁 gifts</b> for gun upgrades and abilities</div>
 </div>
 <div id="snowhit"></div>
 <div id="touch">
@@ -116,6 +117,7 @@ body.touch #banner{font-size:26px}body.touch #bannersub{font-size:13px;top:calc(
   <button class="tb" id="tJump">JUMP</button>
   <button class="tb" id="tSlide">SLIDE</button>
   <button class="tb" id="tThrow">THROW<br>GUN</button>
+  <button class="tb" id="tDash">DASH</button>
   <button class="tb" id="tCam">CAM</button>
   <button class="tb" id="tBoard">SCORE</button>
   <button class="tb" id="tMenu">II</button>
@@ -133,10 +135,11 @@ body.touch #banner{font-size:26px}body.touch #bannersub{font-size:13px;top:calc(
       <kbd>Space</kbd> jump · <kbd>Shift</kbd> / <kbd>C</kbd> slide (go downhill = insane speed)<br>
       <kbd>V</kbd> first / third person · <kbd>Tab</kbd> scoreboard<br>
       <kbd>G</kbd> / <kbd>Right-click</kbd> throw your gun (needs a Gun Grenade gift)<br>
-      Find glowing 🎁 gifts around the village for gun upgrades<br>
+      <kbd>E</kbd> dash (needs a Dash gift) · <kbd>Shift</kbd> in the air: ground pound (needs its gift)<br>
+      Find glowing 🎁 gifts around the village for gun upgrades and abilities<br>
       Tip: shoot the ground under you to rocket-jump
     </div>
-    <div id="touchhelp">Left thumb: move · Right thumb: drag to look<br>FIRE (drag it to aim while firing) · JUMP · SLIDE toggles<br>Find glowing 🎁 gifts for gun upgrades</div>
+    <div id="touchhelp">Left thumb: move · Right thumb: drag to look<br>FIRE (drag it to aim while firing) · JUMP · SLIDE toggles<br>Find glowing 🎁 gifts for gun upgrades and abilities</div>
     <div id="netinfo">Online: everyone joins the same lobby automatically</div>
   </div>
 </div>
@@ -1109,7 +1112,11 @@ const U_ICE=1<<8,U_ZAP=1<<9,U_VOID=1<<10,U_TOXIC=1<<11,U_PARTY=1<<12,U_NEON=1<<1
 const U_BOUNCE=1<<18,U_HOMING=1<<19,U_MINI=1<<20,U_SHOTGUN=1<<21,U_MOON=1<<22,U_JET=1<<23,U_SHIELD=1<<24,U_AIR=1<<25,U_CHAIN=1<<26,U_PORTAL=1<<27;
 // bits that change how an explosion looks/behaves on every client (sent with booms)
 const U_VIS=U_RAIN|U_FIRE|U_GOLD|U_ICE|U_ZAP|U_VOID|U_TOXIC|U_PARTY|U_NEON|U_SNOWMAN|U_CANDY|U_NAPALM|U_LOVE;
-const NUP=28,GREN=28,UP_DUR=30;
+const U_RAIL=1<<29,U_DRILL=1<<30;
+// NUP = number of mask bits (bit 28 is unused because index 28 is the grenade). Indices from 31 up are body
+// abilities: they live in me.up like the rest but are not part of the gun mask.
+const NUP=31,GREN=28,UP_DUR=30;
+const A_SPEED=31,A_AIRJ=32,A_DASH=33,A_POUND=34,A_REGEN=35,A_VAMP=36,A_GHOST=37,A_ANGEL=38,A_MAGNET=39,A_HEALTH=40,A_JACKPOT=41;
 const UPG=[
   {n:'MEGA BLAST',d:'Your explosions are twice as big',c:'#ff7a3a',g:0xff4a10},
   {n:'SNOWBALL STORM',d:'Every shot sprays snowballs in all directions',c:'#dff4ff',g:0xcff0ff},
@@ -1140,10 +1147,25 @@ const UPG=[
   {n:'CHAIN REACTION',d:'Each explosion sets off more explosions',c:'#ffd070',g:0xffb020},
   {n:'TELEPORT ROUNDS',d:'You teleport to where your round lands',c:'#b080ff',g:0x9a50ff},
   {n:'GUN GRENADE',d:(isTouch?'Tap THROW':'Press G / right-click')+' to throw your gun. It explodes.',c:'#ffb02a',g:0xffb02a},
+  {n:'RAILGUN',d:'Slow but super fast, dead straight, extra powerful rounds',c:'#6affd0',g:0x20ffb0},
+  {n:'DRILL ROUNDS',d:'Rounds blast straight through walls and mountains',c:'#e0a050',g:0xd07818},
+  // body abilities
+  {n:'SPEED BOOTS',d:'Run much faster',c:'#ffee5a',g:0xffe020},
+  {n:'AIR JUMPS',d:(isTouch?'Tap JUMP':'Press SPACE')+' in the air to jump 2 more times',c:'#a0ffe0',g:0x60ffd0},
+  {n:'DASH',d:(isTouch?'Tap DASH':'Press E')+' to dash where you look',c:'#5ab0ff',g:0x3090ff},
+  {n:'GROUND POUND',d:(isTouch?'Tap SLIDE':'Press SHIFT')+' in the air to slam down and explode',c:'#ff9050',g:0xff6020},
+  {n:'REGENERATION',d:'Your health refills all the time',c:'#6aff8a',g:0x30ff60},
+  {n:'VAMPIRE',d:'Hitting players heals you',c:'#ff4a5a',g:0xe01030},
+  {n:'GHOST',d:'Other players can barely see you',c:'#d8e0f0',g:0xd0d8f0},
+  {n:'GUARDIAN ANGEL',d:'Saves you once when you would die',c:'#fff2b0',g:0xffe890},
+  {n:'GIFT MAGNET',d:'Grab gifts from far away',c:'#ff70c0',g:0xff40a0},
+  {n:'MEGA HEALTH',d:'+100 health, even above the maximum',c:'#50ff70',g:0x30ff50},
+  {n:'JACKPOT',d:'',c:'#ffd35a',g:0xffc030},
 ];
-const GLOW_ORDER=[4,0,5,3,1,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27];
+const GLOW_ORDER=[4,0,5,3,1,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,29,30];
+const has=k=>me.up[k]>0;
 function myMask(){let m=0;for(let i=0;i<NUP;i++)if(me.up[i]>0)m|=1<<i;return m;}
-function fireCd(u){let c=u&U_SHOTGUN?0.62:COOLDOWN;if(u&U_GOLD)c*=0.5;if(u&U_MINI)c=Math.min(c,0.085)*(u&U_SHOTGUN?2.5:1);return c;}
+function fireCd(u){let c=u&U_SHOTGUN?0.62:COOLDOWN;if(u&U_RAIL)c=Math.max(c,0.75);if(u&U_GOLD)c*=0.5;if(u&U_MINI)c=Math.min(c,0.085)*(u&U_SHOTGUN?2.5:1);return c;}
 function glowColor(mask,t){
   if(mask&U_RAIN)return _hc.setHSL((t*0.6)%1,1,0.55);
   let hex=0x2a74ff;for(const i of GLOW_ORDER)if(mask&(1<<i)){hex=UPG[i].g;break;}return _hc.setHex(hex);
@@ -1159,7 +1181,7 @@ function styleGun(g,mask,t){
 let myId=localStorage.getItem('xg_id');if(!myId){myId=Math.random().toString(36).slice(2,10);localStorage.setItem('xg_id',myId);}
 const myColor=new THREE.Color().setHSL(Math.random(),0.75,0.52).getHex();
 const me={pos:new V3(0,40,0),vel:new V3(),yaw:0,pitch:0,onGround:false,groundN:new V3(0,1,0),sliding:false,hp:100,dead:false,respawnT:0,tumble:0,invuln:0,cool:0,kills:0,deaths:0,name:'Player',eye:0.7,stepPh:0,jumpCd:0,speed:0,killer:''};
-me.up=new Float32Array(NUP);me.throws=0;me.frozenT=0;me.dmgAcc=0;
+me.up=new Float32Array(UPG.length);me.airJ=0;me.airT=0;me.dashCd=0;me.pound=false;me.poundY=0;me.spPrev=false;me.slPrev=false;me.throws=0;me.frozenT=0;me.dmgAcc=0;
 me.av=new Avatar(myColor,'',true);
 vmArm.material.color.setHex(myColor);
 const remotes=new Map();
@@ -1177,7 +1199,7 @@ function spawnPoint(){
   return new V3(0,heightAt(0,30)+3,30);
 }
 function respawn(){
-  me.pos.copy(spawnPoint());me.vel.set(0,0,0);me.hp=100;me.dead=false;me.invuln=1.5;me.tumble=0;
+  me.pos.copy(spawnPoint());me.vel.set(0,0,0);me.hp=100;me.dead=false;me.invuln=1.5;me.tumble=0;me.pound=false;me.airT=0;
   me.yaw=Math.atan2(me.pos.x,me.pos.z);me.pitch=0;
   me.av.reset(me.pos,me.yaw);respawnFX(me.pos);$('death').style.display='none';
 }
@@ -1216,11 +1238,33 @@ function moveBody(b,dt,jumped){
   const lim=HALF-2;if(Math.abs(p.x)>lim){p.x=clamp(p.x,-lim,lim);v.x*=-0.3;}if(Math.abs(p.z)>lim){p.z=clamp(p.z,-lim,lim);v.z*=-0.3;}
   b.onGround=grounded;return impact;
 }
+// ---------- body abilities
+function dash(){
+  if(!playing||me.dead||!has(A_DASH)||me.dashCd>0||me.frozenT>0)return;
+  me.dashCd=0.9;me.pound=false;camera.getWorldDirection(_fd);
+  const sp=Math.max(46,me.vel.length()+12);me.vel.copy(_fd).multiplyScalar(Math.min(sp,90));if(me.onGround||me.vel.y>-2)me.vel.y+=4;me.onGround=false;
+  trauma=Math.min(1,trauma+0.2);sndWhoosh(0);
+  for(let i=0;i<40;i++){randUnit(tv);const s=rand(4,18);ADD.emit(me.pos.x+tv.x*0.5,me.pos.y+tv.y*0.8,me.pos.z+tv.z*0.5,-_fd.x*s+tv.x*2,-_fd.y*s+tv.y*2,-_fd.z*s+tv.z*2,rand(0.3,0.7),rand(0.2,0.5),0.04,0.8,2,4.5,0.2,0.5,1.6,1,2,0,4);}
+}
+function airJump(um){
+  me.airJ--;me.jumpCd=0.2;me.pound=false;me.vel.y=Math.max(me.vel.y,0)+JUMP*(um&U_MOON?1.3:1.1);
+  tone('sine',380,900,0.16,0.14);
+  for(let i=0;i<32;i++){const a=i/32*Math.PI*2;ADD.emit(me.pos.x+Math.cos(a)*0.4,me.pos.y-HH,me.pos.z+Math.sin(a)*0.4,Math.cos(a)*7,-1,Math.sin(a)*7,rand(0.3,0.5),0.3,0.05,1,3.5,2.8,0.3,1.2,1,1,3,0,0);}
+}
+function poundLand(um){
+  me.pound=false;const m=clamp(0.75+(me.poundY-me.pos.y)*0.03,0.75,1.8);
+  const b=mkBoom(new V3(me.pos.x,me.pos.y-HH+0.2,me.pos.z),m,um);b.c=1;
+  // your own slam neither hurts nor launches you
+  const iv=me.invuln,tu=me.tumble;_pd.copy(me.vel);me.invuln=9;applyBoom(b,true);netSend({t:'boom',b});
+  me.vel.set(_pd.x*0.5,6,_pd.z*0.5);me.invuln=Math.max(iv,0.25);me.tumble=tu;
+}
+const _pd=new V3();
 function updateMe(dt){
   me.cool=Math.max(0,me.cool-dt);
   if(me.dead){me.respawnT-=dt;$('respawnin').textContent='Respawning in '+Math.max(0,me.respawnT).toFixed(1)+'s';if(me.respawnT<=0)respawn();return;}
   me.invuln=Math.max(0,me.invuln-dt);me.tumble=Math.max(0,me.tumble-dt);me.jumpCd-=dt;
-  for(let i=0;i<NUP;i++)if(me.up[i]>0){me.up[i]-=dt;if(me.up[i]<=0){me.up[i]=0;addFeedText(UPG[i].n+' wore off');}}
+  me.dashCd=Math.max(0,me.dashCd-dt);
+  for(let i=0;i<UPG.length;i++)if(me.up[i]>0){me.up[i]-=dt;if(me.up[i]<=0){me.up[i]=0;addFeedText(UPG[i].n+' wore off');}}
   const jm=Math.hypot(joy.x,joy.y),jk=jm>0.18?1:0;
   const f=clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)-joy.y*jk,-1,1),s=clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x*jk,-1,1);
   const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw);
@@ -1228,7 +1272,11 @@ function updateMe(dt){
   if(me.frozenT>0){me.frozenT-=dt;wx=wz=0;snowT=Math.max(snowT,0.55);
     if(Math.random()<dt*20){randUnit(tv);ADD.emit(me.pos.x+tv.x*0.6,me.pos.y+tv.y*0.9,me.pos.z+tv.z*0.6,0,rand(-0.3,0.3),0,rand(0.4,0.8),0.12,0.02,1.6,2.8,4,0.6,1.2,2,1,1,0,4);}}
   const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
-  const wantSlide=keys.ShiftLeft||keys.ShiftRight||keys.KeyC||slideToggle;
+  const wantSlide=!!(keys.ShiftLeft||keys.ShiftRight||keys.KeyC||slideToggle);
+  const spEdge=keys.Space&&!me.spPrev,slEdge=wantSlide&&!me.slPrev;me.spPrev=!!keys.Space;me.slPrev=wantSlide;
+  const run=RUN*(has(A_SPEED)?1.65:1);
+  if(has(A_REGEN)&&me.hp<100){me.hp=Math.min(100,me.hp+9*dt);
+    if(Math.random()<dt*10)ADD.emit(me.pos.x+rand(-0.5,0.5),me.pos.y-0.6,me.pos.z+rand(-0.5,0.5),0,rand(1,2.5),0,rand(0.5,0.9),0.16,0.03,0.6,3.5,1,0.2,1.2,0.3,1,0.5,0,4);}
   // upgrade sparkles from the gun
   const um=myMask();
   if((um||me.throws)&&Math.random()<dt*14){(fpMode?vmGun:me.av.gun).userData.muzzle.getWorldPosition(_mz);if(um)glowColor(um,elapsed);else _hc.setHex(UPG[GREN].g);
@@ -1244,14 +1292,17 @@ function updateMe(dt){
       const fr=Math.exp(-(hs<5?1.2:0.18)*dt);v.x*=fr;v.z*=fr;
       if(hs<9&&wl>0){v.x+=wx*9*dt;v.z+=wz*9*dt;}
     }else{
-      if(hs<=RUN+0.5){const k=1-Math.exp(-14*dt);v.x+=(wx*RUN-v.x)*k;v.z+=(wz*RUN-v.z)*k;}
+      if(hs<=run+0.5){const k=1-Math.exp(-14*dt);v.x+=(wx*run-v.x)*k;v.z+=(wz*run-v.z)*k;
+        if(has(A_SPEED)&&hs>RUN&&Math.random()<dt*30)ADD.emit(me.pos.x+rand(-0.3,0.3),me.pos.y-HH+rand(0.1,0.5),me.pos.z+rand(-0.3,0.3),-v.x*0.15,rand(0,1),-v.z*0.15,rand(0.3,0.5),0.25,0.04,3.5,3,0.5,1.4,1,0.1,1,1,0,4);}
       else{const fr=Math.exp(-2.4*dt);v.x*=fr;v.z*=fr;v.x+=wx*16*dt;v.z+=wz*16*dt;}
     }
     if(keys.Space&&me.jumpCd<=0){v.y=Math.max(v.y,0)+JUMP*(um&U_MOON?1.4:1);v.x+=n.x*3;v.z+=n.z*3;me.onGround=false;me.jumpCd=0.3;jumped=true;
       for(let i=0;i<12;i++){randUnit(tv);SMK.emit(me.pos.x+tv.x*0.4,me.pos.y-HH+0.1,me.pos.z+tv.z*0.4,tv.x*3,Math.abs(tv.y)*2,tv.z*3,rand(0.5,1),0.3,1.4,0.96,0.97,1,0.9,0.92,1,0.6,3,2,2);}}
   }else{
     me.sliding=wantSlide&&me.sliding;
-    const dot=v.x*wx+v.z*wz;if(wl>0&&dot<RUN){const add=Math.min(14*dt,RUN-dot);v.x+=wx*add;v.z+=wz*add;}
+    const dot=v.x*wx+v.z*wz;if(wl>0&&dot<run){const add=Math.min(14*dt,run-dot);v.x+=wx*add;v.z+=wz*add;}
+    if(spEdge&&has(A_AIRJ)&&me.airJ>0&&me.frozenT<=0)airJump(um);
+    if(slEdge&&has(A_POUND)&&!me.pound&&me.airT>0.3&&me.frozenT<=0){me.pound=true;me.poundY=me.pos.y;v.x*=0.3;v.z*=0.3;sndWhoosh(0);}
   }
   const sp=v.length();v.multiplyScalar(1/(1+0.0016*sp*dt));
   v.y-=G*dt*(um&U_MOON?0.4:1);
@@ -1260,7 +1311,10 @@ function updateMe(dt){
   if((um&U_JET)&&keys.Space&&!me.onGround&&!jumped&&me.jumpCd<0.15){me.jetting=true;v.y=Math.min(v.y+44*dt,17);
     jetFX(me.pos,me.yaw,v,dt);if(Math.random()<dt*12)noiseHit(500,'lowpass',0.12,0.12);}
   if((um&U_MOON)&&!me.onGround&&Math.random()<dt*10)ADD.emit(me.pos.x+rand(-0.3,0.3),me.pos.y-HH,me.pos.z+rand(-0.3,0.3),0,-0.5,0,rand(0.4,0.8),0.15,0.03,1.6,1.8,3,0.4,0.5,1.2,1,0.5,0,4);
+  if(me.pound){v.y=Math.min(v.y,-58);
+    for(let i=0;i<3;i++)ADD.emit(me.pos.x+rand(-0.4,0.4),me.pos.y+rand(0,1),me.pos.z+rand(-0.4,0.4),0,rand(2,8),0,rand(0.25,0.45),0.6,0.08,3.5,1.6,0.4,1.4,0.3,0.05,1,1,0,4);}
   const impact=moveBody(me,dt,jumped);
+  if(me.onGround){me.airT=0;me.airJ=2;if(me.pound)poundLand(um);}else me.airT+=dt;
   me.speed=v.length();
   // landing / impacts
   if(!wasGround&&me.onGround&&prevVy<-9){
@@ -1285,6 +1339,7 @@ function updateMe(dt){
   if(me.pos.y<heightAt(me.pos.x,me.pos.z)-8)me.pos.y=heightAt(me.pos.x,me.pos.z)+2;
   if(mouseDown&&locked)fire();
   if(keys.KeyG&&locked){keys.KeyG=false;throwGun();}
+  if(keys.KeyE&&locked){keys.KeyE=false;dash();}
 }
 
 // ============================================================ PROJECTILES
@@ -1295,7 +1350,7 @@ const projCore=new THREE.MeshBasicMaterial({color:new THREE.Color(6,4.5,1.5)});
 const projGold=new THREE.MeshBasicMaterial({color:new THREE.Color(7,4.8,1.2)});
 const projRain=new THREE.MeshBasicMaterial({color:new THREE.Color(5,2,5)});
 const projGreen=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,7,1.2)});
-const TINT_ORDER=[8,9,10,11,13,15,16,17,12,14,18,19,25,26,27];
+const TINT_ORDER=[8,9,10,11,13,15,16,17,12,14,18,19,25,26,27,29,30];
 function tintHex(u){for(const i of TINT_ORDER)if(u&(1<<i))return UPG[i].g;return -1;}
 const projMats=new Map();
 function projMatHex(hex){let m=projMats.get(hex);if(!m){const c=new THREE.Color(hex);m=new THREE.MeshBasicMaterial({color:new THREE.Color(c.r*6+0.4,c.g*6+0.4,c.b*6+0.4)});projMats.set(hex,m);}return m;}
@@ -1305,7 +1360,7 @@ function spawnProjectile(owner,o,v,local,k=0,u=0,tp=false){
   const mat=u&U_RAIN?projRain:u&U_GOLD?projGold:k===1?projGreen:k===2?projMatHex(0xff3030):th>=0?projMatHex(th):projMat;
   const m=new THREE.Mesh(projGeo,mat);const c=new THREE.Mesh(projGeo,projCore);c.scale.setScalar(0.55);m.add(c);
   m.scale.setScalar(k===1?0.6:k===2?1.4:(u&U_MEGA?1.7:1)*(u&U_MINI?0.65:1));m.position.copy(o);scene.add(m);
-  projectiles.push({owner,pos:o.clone(),prev:o.clone(),vel:v.clone(),local,life:k===2?6:5,mesh:m,k,u,th,bn:k===0&&(u&U_BOUNCE)?3:0,tp});
+  projectiles.push({owner,pos:o.clone(),prev:o.clone(),vel:v.clone(),local,life:k===2?6:k===0&&(u&U_RAIL)?2.5:5,mesh:m,k,u,th,bn:k===0&&(u&U_BOUNCE)?3:0,tp,dr:k===0&&(u&U_DRILL)?(u&(U_MINI|U_SHOTGUN)?1:3):0,skip:0});
   if(k===2)sndWhistle(camera.position.distanceTo(o));
 }
 function rayWorld(o,d,max,start=0){
@@ -1317,7 +1372,7 @@ function rayWorld(o,d,max,start=0){
 const _hm=new V3();
 function homing(pr,h){
   let best=null,bd=80;const sp=pr.vel.length();
-  for(const r of remotes.values()){if(r.dead)continue;_hm.subVectors(r.pos,pr.pos);const d=_hm.length();if(d<bd&&_hm.dot(pr.vel)>0.3*d*sp){bd=d;best=r;}}
+  for(const r of remotes.values()){if(r.dead||r.gh)continue;_hm.subVectors(r.pos,pr.pos);const d=_hm.length();if(d<bd&&_hm.dot(pr.vel)>0.3*d*sp){bd=d;best=r;}}
   if(!best)return;_hm.subVectors(best.pos,pr.pos).normalize().multiplyScalar(sp);pr.vel.lerp(_hm,1-Math.exp(-5*h)).setLength(sp);
 }
 function bounceProj(pr,px,py,pz,inT,h){
@@ -1348,8 +1403,15 @@ function portalFX(p){
 function teleportTo(p,d){
   if(me.dead)return;portalFX(me.pos);
   const t=p.clone().addScaledVector(d,-1.2);t.y=Math.max(t.y,heightAt(t.x,t.z)+HH+0.2)+0.6;let n=0;while(boxHit(t.x,t.y,t.z)&&n++<40)t.y+=1;
-  me.pos.copy(t);me.vel.multiplyScalar(0.5);me.vel.y=Math.max(me.vel.y,4);me.onGround=false;me.invuln=Math.max(me.invuln,0.3);me.av.reset(me.pos,me.yaw);
+  me.pound=false;me.pos.copy(t);me.vel.multiplyScalar(0.5);me.vel.y=Math.max(me.vel.y,4);me.onGround=false;me.invuln=Math.max(me.invuln,0.3);me.av.reset(me.pos,me.yaw);
   portalFX(me.pos);sndWhoosh(0);tone('sine',300,1400,0.3,0.15);
+}
+// drill rounds: blast where the round enters, then keep boring forward
+function drillBlast(pr){
+  for(let k=0;k<20;k++){randUnit(tv);SPK.emit(pr.pos.x,pr.pos.y,pr.pos.z,tv.x*14,tv.y*14,tv.z*14,rand(0.2,0.5),1,0.65,0.25);}
+  if(!pr.local)return;
+  const u=pr.u,b=mkBoom(pr.pos,0.65*(u&U_MEGA?1.5:1)*(u&(U_MINI|U_SHOTGUN)?0.65:1),u&~(U_FIRE|U_SNOWMAN|U_VOID));b.c=1;
+  applyBoom(b,true);netSend({t:'boom',b});
 }
 function updateProjectiles(dt){
   updatePending(dt);
@@ -1357,12 +1419,13 @@ function updateProjectiles(dt){
     const pr=projectiles[i];pr.life-=dt;pr.prev.copy(pr.pos);
     const steps=Math.ceil(pr.vel.length()*dt/0.4),h=dt/steps;let hit=false;
     for(let s=0;s<steps&&!hit;s++){
-      pr.vel.y-=(pr.k===1?22:pr.k===2?30:5)*h;
+      pr.vel.y-=(pr.k===1?22:pr.k===2?30:pr.u&U_RAIL?0:5)*h;
       if(pr.local&&pr.k===0&&(pr.u&U_HOMING))homing(pr,h);
       const px=pr.pos.x,py=pr.pos.y,pz=pr.pos.z;
       pr.pos.addScaledVector(pr.vel,h);const p=pr.pos;
-      const inT=p.y<heightAt(p.x,p.z),inB=!inT&&solidAt(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
-      if(inT||inB){if(pr.bn>0){pr.bn--;bounceProj(pr,px,py,pz,inT,h);}else hit=true;}
+      if(pr.skip>0)pr.skip-=pr.vel.length()*h;
+      const bore=pr.skip>0,inT=!bore&&p.y<heightAt(p.x,p.z),inB=!bore&&!inT&&solidAt(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
+      if(inT||inB){if(pr.bn>0){pr.bn--;bounceProj(pr,px,py,pz,inT,h);}else if(pr.dr>0){pr.dr--;pr.skip=4;drillBlast(pr);}else hit=true;}
       else if(pr.local){for(const r of remotes.values())if(!r.dead&&Math.hypot(r.pos.x-p.x,r.pos.y-p.y,r.pos.z-p.z)<1.15){hit=true;break;}}
     }
     pr.mesh.position.copy(pr.pos);
@@ -1370,7 +1433,8 @@ function updateProjectiles(dt){
     if(pu&U_RAIN){_hc.setHSL((elapsed*1.5+i*0.13)%1,1,0.55);tr=_hc.r*4;tg=_hc.g*4;tb=_hc.b*4;}else if(pu&U_GOLD){tr=3.5;tg=2.4;tb=0.6;}else if(pr.k===1){tr=0.8;tg=3.5;tb=0.6;}
     else if(pr.k===2){tr=4;tg=0.8;tb=0.4;}else if(pr.th>=0){_hc.setHex(pr.th);tr=_hc.r*4+0.1;tg=_hc.g*4+0.1;tb=_hc.b*4+0.1;}
     const ts=(pr.k===1?0.5:pr.k===2?1.3:1)*(pu&U_MEGA?1.7:1)*(pu&U_MINI&&pr.k===0?0.6:1);
-    for(let k=0;k<3;k++){const t=k/3,x=lerp(pr.prev.x,pr.pos.x,t),y=lerp(pr.prev.y,pr.pos.y,t),z=lerp(pr.prev.z,pr.pos.z,t);
+    const tn=pr.k===0&&(pu&U_RAIL)?10:3;
+    for(let k=0;k<tn;k++){const t=k/tn,x=lerp(pr.prev.x,pr.pos.x,t),y=lerp(pr.prev.y,pr.pos.y,t),z=lerp(pr.prev.z,pr.pos.z,t);
       ADD.emit(x,y,z,rand(-0.3,0.3),rand(-0.3,0.3),rand(-0.3,0.3),0.24,0.8*ts,0.1,tr,tg,tb,tr*0.15,tg*0.2,tb*0.3,1,0,0,0);
       if(pu&U_GOLD&&Math.random()<0.5)ADD.emit(x,y,z,rand(-1.5,1.5),rand(-1,1),rand(-1.5,1.5),rand(0.6,1.2),0.12,0.02,3.5,2.6,0.8,1.6,1,0.2,1,1,4,4);
       if(pu&U_LOVE&&Math.random()<0.3)ADD.emit(x,y,z,rand(-1,1),rand(0,1.5),rand(-1,1),rand(0.6,1.1),0.2,0.05,4,1,2.4,1.5,0.3,0.8,1,1,-1,4);
@@ -1380,11 +1444,11 @@ function updateProjectiles(dt){
       scene.remove(pr.mesh);projectiles.splice(i,1);
       if(pr.local){const d=pr.vel.clone().normalize();pr.pos.addScaledVector(d,-0.35);
         const k=pr.k,u=pr.u;
-        const m=(k===1?0.55:k===2?0.85:1)*(u&U_MEGA?1.9:1)*(k===0&&(u&U_MINI)?0.45:1)*(k===0&&(u&U_SHOTGUN)?0.5:1);
+        const m=(k===1?0.55:k===2?0.85:1)*(u&U_MEGA?1.9:1)*(k===0&&(u&U_MINI)?0.45:1)*(k===0&&(u&U_SHOTGUN)?0.5:1)*(k===0&&(u&U_RAIL)?1.4:1);
         const b=mkBoom(pr.pos,m,u);
         applyBoom(b,true);netSend({t:'boom',b});
         if(k===0){
-          if((u&U_CLUSTER)&&projectiles.length<150){const uu=u&~(U_CLUSTER|U_FIRE|U_AIR|U_CHAIN|U_BOUNCE|U_HOMING|U_SNOWMAN);
+          if((u&U_CLUSTER)&&projectiles.length<150){const uu=u&~(U_CLUSTER|U_FIRE|U_AIR|U_CHAIN|U_BOUNCE|U_HOMING|U_SNOWMAN|U_RAIL|U_DRILL);
             for(let c=0;c<5;c++){const a=c/5*Math.PI*2+rand(-0.3,0.3),sp=rand(9,15);
               const o=pr.pos.clone();o.y+=0.6;const v=new V3(Math.cos(a)*sp,rand(11,17),Math.sin(a)*sp);
               spawnProjectile(myId,o,v,true,1,uu);netSend({t:'shot',id:myId,k:1,u:uu,o:fx3(o),v:fx3(v)});}}
@@ -1415,7 +1479,7 @@ function fire(){
   if(u&U_TRIPLE)dirs.push(dir.clone().addScaledVector(r,0.085).normalize(),dir.clone().addScaledVector(r,-0.085).normalize());
   if(u&U_SHOTGUN)for(let i=0;i<6;i++){const a=i/6*Math.PI*2+rand(-0.3,0.3),s=rand(0.05,0.1);dirs.push(dir.clone().addScaledVector(r,Math.cos(a)*s).addScaledVector(upv,Math.sin(a)*s).normalize());}
   dirs.forEach((d,i)=>{
-    const vel=d.clone().multiplyScalar(BULLET_SPEED).addScaledVector(me.vel,0.6);
+    const vel=d.clone().multiplyScalar(BULLET_SPEED*(u&U_RAIL?3:1)).addScaledVector(me.vel,0.6);
     spawnProjectile(myId,origin,vel,true,0,u,i===0&&!!(u&U_PORTAL));
     const msg={t:'shot',id:myId,o:fx3(origin),v:fx3(vel)};if(u)msg.u=u;if(i>0)msg.q=1;
     if(i===0&&(u&U_SNOW)){const seed=(Math.random()*2e9)|0;throwSnowballs(myId,origin,seed,me.vel);msg.sb=seed;}
@@ -1566,9 +1630,17 @@ function giftFX(gf){
 }
 function hideGift(gf){gf.taken=GIFT_RESPAWN;gf.g.visible=gf.beam.visible=false;giftFX(gf);}
 function grantUpgrade(k){
-  if(k===GREN)me.throws=Math.min(5,me.throws+2);else me.up[k]=UP_DUR;
-  banner('🎁 '+UPG[k].n+'!',UPG[k].d);sndGift();
+  let d=UPG[k].d;
+  if(k===GREN)me.throws=Math.min(5,me.throws+2);
+  else if(k===A_HEALTH)me.hp=Math.min(200,me.hp+100);
+  else if(k===A_JACKPOT){const got=[];while(got.length<3){const j=randomGift();if(j!==GREN&&j<A_HEALTH&&!got.includes(j)){got.push(j);me.up[j]=UP_DUR;}}d=got.map(j=>UPG[j].n).join(' + ');}
+  else me.up[k]=UP_DUR;
+  banner('🎁 '+UPG[k].n+'!',d);sndGift();
 }
+function randomGift(){if(Math.random()<0.07)return GREN;let k;do k=Math.floor(Math.random()*UPG.length);while(k===GREN);return k;}
+function magnetFX(gf){const p=gf.g.position;_gc.setHex(gf.col);
+  for(let i=0;i<45;i++){const t=i/45,l=rand(0.25,0.5),x=lerp(p.x,me.pos.x,t),y=lerp(p.y,me.pos.y,t)+Math.sin(t*Math.PI)*1.5,z=lerp(p.z,me.pos.z,t);
+    ADD.emit(x,y,z,(me.pos.x-x)/l*0.6,(me.pos.y-y)/l*0.6,(me.pos.z-z)/l*0.6,l,0.4,0.06,_gc.r*3+0.4,_gc.g*3+0.4,_gc.b*3+0.4,_gc.r,_gc.g,_gc.b,1,0,0,4);}}
 function updateGifts(dt){
   for(const gf of gifts){
     if(gf.taken>0){gf.taken-=dt;if(gf.taken<=0){gf.taken=0;gf.g.visible=gf.beam.visible=true;
@@ -1578,8 +1650,8 @@ function updateGifts(dt){
     gf.beam.material.opacity=0.11+Math.sin(elapsed*3+gf.i)*0.05;
     const cd=camera.position.distanceToSquared(gf.g.position);
     if(cd<120*120&&Math.random()<dt*7){_gc.setHex(gf.col);randUnit(tv);ADD.emit(gf.x+tv.x*0.9,gf.y+0.8+tv.y*0.7,gf.z+tv.z*0.9,0,rand(0.4,1.2),0,rand(0.8,1.4),0.14,0.02,3,2.6,1.4,_gc.r*2,_gc.g*2,_gc.b*2,1,0.5,-0.3,4);}
-    if(playing&&!me.dead&&me.pos.distanceTo(gf.g.position)<2.1){
-      const k=Math.random()<0.07?GREN:Math.floor(Math.random()*NUP);hideGift(gf);grantUpgrade(k);netSend({t:'gift',i:gf.i,id:myId,k});
+    if(playing&&!me.dead&&me.pos.distanceTo(gf.g.position)<(has(A_MAGNET)?22:2.1)){
+      const k=randomGift();if(has(A_MAGNET))magnetFX(gf);hideGift(gf);grantUpgrade(k);netSend({t:'gift',i:gf.i,id:myId,k});
     }
   }
 }
@@ -1597,22 +1669,28 @@ function applyBoom(b,fx){
   const cd=camera.position.distanceTo(_a.set(x,y,z));
   sndBoom(cd,m);trauma=Math.min(1,trauma+Math.max(0,1.1-cd/(55*sm))*Math.min(1.3,sm));
   DEB.push(x,y,z,9*m,30*sm);
-  for(const r of remotes.values()){const d=r.pos.distanceTo(_a.set(x,y,z));if(d<9*m){r.av.impulse(x,y,z,10*m,40);if(b.s===myId&&!r.dead&&d<7.5*m){showHit();}}}
+  for(const r of remotes.values()){const d=r.pos.distanceTo(_a.set(x,y,z));if(d<9*m){r.av.impulse(x,y,z,10*m,40);if(b.s===myId&&!r.dead&&d<7.5*m){showHit();if(has(A_VAMP)&&!me.dead&&me.hp<100){me.hp=Math.min(100,me.hp+22*Math.min(1.5,m));vampFX(r.pos);}}}}
   if(!me.dead){
     const dx=me.pos.x-x,dy=me.pos.y-y,dz=me.pos.z-z,d=Math.hypot(dx,dy,dz),R=7.5*m;
     if(d<R){
       const f=1-d/R,inv=1/Math.max(d,0.001);_b.set(dx*inv,dy*inv+0.35,dz*inv).normalize();
       const self=b.s===myId,sh=!self&&(myMask()&U_SHIELD),kb=((self?36:46)*f+6*f)*Math.min(1.45,sm)*(sh?0.55:1);
       if(!self&&(u&U_ICE)&&f>0.15){me.frozenT=Math.max(me.frozenT,sh?0.8:1.8);snowT=1;}
-      me.vel.addScaledVector(_b,kb);me.onGround=false;if(f>0.3)me.tumble=Math.max(me.tumble,0.4+f*1.2);
+      me.vel.addScaledVector(_b,kb);me.onGround=me.pound=false;if(f>0.3)me.tumble=Math.max(me.tumble,0.4+f*1.2);
       me.av.impulse(x,y,z,R*1.4,kb*1.5);
       if(me.invuln<=0){let dmg=Math.round(105*Math.pow(f,1.1)*Math.min(1,0.4+m*0.6));if(self)dmg=Math.round(dmg*0.22);if(dmg>0)damage(dmg,b.s);}
     }
   }
 }
+function vampFX(p){for(let i=0;i<26;i++){const t=i/26,x=lerp(p.x,me.pos.x,t),y=lerp(p.y,me.pos.y,t),z=lerp(p.z,me.pos.z,t);ADD.emit(x+rand(-0.2,0.2),y+rand(-0.2,0.2),z+rand(-0.2,0.2),0,rand(-0.3,0.3),0,rand(0.3,0.7),0.35,0.05,4,0.3,0.5,1.4,0.05,0.1,1,0,0,4);}tone('sine',300,620,0.22,0.12);}
+function angelSave(){
+  me.up[A_ANGEL]=0;me.hp=60;me.invuln=1.6;me.frozenT=0;me.vel.y=Math.max(me.vel.y,16);me.onGround=me.pound=false;
+  respawnFX(me.pos);sndChime(0);banner('SAVED BY YOUR ANGEL!','Your guardian angel is used up');
+}
 function damage(dmg,by){
   if(by!==myId&&(myMask()&U_SHIELD)){dmg=Math.max(1,Math.round(dmg*0.35));tone('sine',900,1500,0.15,0.12);}
   me.hp-=dmg;vigT=Math.min(1,vigT+dmg/60);trauma=Math.min(1,trauma+dmg/80);
+  if(me.hp<=0&&!me.dead&&has(A_ANGEL)){angelSave();return;}
   if(me.hp<=0&&!me.dead){me.hp=0;me.dead=true;me.deaths++;me.respawnT=3.5;me.killer=by;me.up.fill(0);me.throws=0;me.frozenT=0;me.dmgAcc=0;
     const kn=by===myId?'yourself':nameOf(by);$('deathby').textContent=by===myId?'You blew yourself up':'Blown up by '+kn;$('death').style.display='block';
     deathFX(me.pos,myColor);me.av.impulse(me.pos.x,me.pos.y-1,me.pos.z,4,30);
@@ -1663,7 +1741,7 @@ function netSend(m){
   else if(net.hostConn&&net.hostConn.open)try{net.hostConn.send(m);}catch(e){}
 }
 const r2=v=>Math.round(v*100)/100;
-function stateMsg(){return{t:'s',id:myId,n:me.name,c:myColor,p:[r2(me.pos.x),r2(me.pos.y),r2(me.pos.z)],v:[r2(me.vel.x),r2(me.vel.y),r2(me.vel.z)],y:r2(me.yaw),x:r2(me.pitch),sl:me.sliding?1:0,g:me.onGround?1:0,hp:me.hp,k:me.kills,d:me.deaths,dd:me.dead?1:0,tu:me.tumble>0?1:0,u:myMask(),ng:gunOut?1:0,jt:me.jetting?1:0};}
+function stateMsg(){return{t:'s',id:myId,n:me.name,c:myColor,p:[r2(me.pos.x),r2(me.pos.y),r2(me.pos.z)],v:[r2(me.vel.x),r2(me.vel.y),r2(me.vel.z)],y:r2(me.yaw),x:r2(me.pitch),sl:me.sliding?1:0,g:me.onGround?1:0,hp:Math.ceil(me.hp),k:me.kills,d:me.deaths,dd:me.dead?1:0,tu:me.tumble>0?1:0,u:myMask(),ng:gunOut?1:0,jt:me.jetting?1:0,gh:!me.dead&&has(A_GHOST)?1:0};}
 function handleMsg(m,conn){
   if(!m||!m.t)return;
   switch(m.t){
@@ -1691,7 +1769,7 @@ function upsertRemote(m){
     r.av=new Avatar(r.color,r.name,false);r.av.reset(r.pos,r.yaw);remotes.set(m.id,r);addFeedText(r.name+' joined the village');}
   const wasDead=r.dead;
   r.net={p:new V3(...m.p),v:new V3(...m.v),y:m.y,x:m.x,t:performance.now()};
-  r.sliding=!!m.sl;r.onGround=!!m.g;r.hp=m.hp;r.kills=m.k;r.deaths=m.d;r.dead=!!m.dd;r.tumble=m.tu?1:0;r.u=m.u|0;r.ng=!!m.ng;r.jt=!!m.jt;r.last=performance.now();
+  r.sliding=!!m.sl;r.onGround=!!m.g;r.hp=m.hp;r.kills=m.k;r.deaths=m.d;r.dead=!!m.dd;r.tumble=m.tu?1:0;r.u=m.u|0;r.ng=!!m.ng;r.jt=!!m.jt;r.gh=!!m.gh;r.last=performance.now();
   if(wasDead&&!r.dead){r.pos.copy(r.net.p);r.av.reset(r.pos,m.y);respawnFX(r.pos);}
 }
 function removeRemote(id){const sh=shields.get(id);if(sh){scene.remove(sh);shields.delete(id);}const r=remotes.get(id);if(!r)return;r.av.dispose();remotes.delete(id);addFeedText(r.name+' left');}
@@ -1704,8 +1782,9 @@ function updateRemotes(dt){
       r.vel.copy(r.net.v);r.yaw+=angDiff(r.net.y,r.yaw)*(1-Math.exp(-20*dt));r.pitch=lerp(r.pitch,r.net.x,1-Math.exp(-20*dt));}
     r.speed=r.vel.length();
     r.av.update(dt,r);
-    styleGun(r.av.gun,r.u|0,elapsed);r.av.gun.visible=!r.ng;
-    shieldFor(r.id,r.pos,!r.dead&&(r.u&U_SHIELD),elapsed);if(r.jt&&!r.dead)jetFX(r.pos,r.yaw,r.vel,dt);
+    styleGun(r.av.gun,r.u|0,elapsed);r.av.setVisible(!r.gh,!r.gh,!r.gh&&!r.ng);
+    if(r.gh){r.av.tag.visible=false;if(Math.random()<dt*9)ADD.emit(r.pos.x+rand(-0.4,0.4),r.pos.y+rand(-0.9,0.9),r.pos.z+rand(-0.4,0.4),0,rand(0.1,0.6),0,rand(0.4,0.8),0.12,0.02,1.4,1.6,2.2,0.4,0.5,0.8,0.7,0.5,0,4);}
+    shieldFor(r.id,r.pos,!r.dead&&!r.gh&&(r.u&U_SHIELD),elapsed);if(r.jt&&!r.dead)jetFX(r.pos,r.yaw,r.vel,dt);
     // remote snow spray when sliding fast
     const hs=Math.hypot(r.vel.x,r.vel.z);
     if(!r.dead&&r.onGround&&r.sliding&&hs>4&&Math.random()<hs*dt*3)SMK.emit(r.pos.x,r.pos.y-HH+0.15,r.pos.z,-r.vel.x*0.1+rand(-2,2),rand(1,3),-r.vel.z*0.1+rand(-2,2),rand(0.5,1.1),0.3,2,0.97,0.98,1,0.88,0.92,1,0.7,2,5,2);
@@ -1741,12 +1820,13 @@ function updateHUD(dt){
   vigT=Math.max(0,vigT-dt*0.8);$('vignette').style.opacity=Math.max(vigT,me.hp<35&&!me.dead?0.35+Math.sin(elapsed*6)*0.1:0);
   drawSpeedLines(me.dead?0:me.speed);
   if(hudT<0.1)return;hudT=0;
-  $('hptext').innerHTML=Math.max(0,Math.ceil(me.hp))+'<small>HEALTH</small>';$('hpfill').style.width=Math.max(0,me.hp)+'%';
+  $('hptext').innerHTML=Math.max(0,Math.ceil(me.hp))+'<small>HEALTH</small>';$('hpfill').style.width=clamp(me.hp,0,100)+'%';
   $('speed').innerHTML=Math.round(me.speed*3.6)+'<small>KM/H'+(me.sliding&&me.onGround?' · SLIDING':'')+'</small>';
   $('mode').textContent=fpMode?'FIRST PERSON · V':'THIRD PERSON · V';
-  let ph='';for(let i=0;i<NUP;i++)if(me.up[i]>0)ph+=`<div class="pu" style="--c:${UPG[i].c}">${UPG[i].n}<small>${Math.ceil(me.up[i])}s</small><i style="width:${(me.up[i]/UP_DUR*100).toFixed(1)}%"></i></div>`;
+  let ph='';for(let i=0;i<UPG.length;i++)if(me.up[i]>0)ph+=`<div class="pu" style="--c:${UPG[i].c}">${UPG[i].n}<small>${Math.ceil(me.up[i])}s</small><i style="width:${(me.up[i]/UP_DUR*100).toFixed(1)}%"></i></div>`;
   if(me.throws>0||gunOut)ph+=`<div class="pu" style="--c:${UPG[GREN].c}">GUN GRENADE ×${me.throws}<small>${gunOut?'gun is flying!':isTouch?'tap THROW':'G / right-click'}</small></div>`;
   if($('pups').innerHTML!==ph)$('pups').innerHTML=ph;
+  $('tDash').style.display=has(A_DASH)?'block':'none';
   $('tThrow').style.display=me.throws>0&&!gunOut?'block':'none';
   $('status').innerHTML=`<b>${esc(net.status)}</b><br>${remotes.size+1} in the village · K ${me.kills} / D ${me.deaths}`;
   if(keys.Tab){const rows=[{name:me.name,k:me.kills,d:me.deaths,me:true},...[...remotes.values()].map(r=>({name:r.name,k:r.kills,d:r.deaths}))].sort((a,b)=>b.k-a.k||a.d-b.d);
@@ -1853,6 +1933,7 @@ if(isTouch){
   tbtn('tJump',()=>{keys.Space=true;},()=>{keys.Space=false;});
   tbtn('tSlide',()=>{slideToggle=!slideToggle;$('tSlide').classList.toggle('on',slideToggle);});
   tbtn('tThrow',()=>throwGun());
+  tbtn('tDash',()=>dash());
   tbtn('tCam',()=>{fpMode=!fpMode;});
   tbtn('tBoard',()=>{keys.Tab=!keys.Tab;$('tBoard').classList.toggle('on',keys.Tab);},()=>{$('tBoard').classList.toggle('on',!!keys.Tab);});
   tbtn('tMenu',()=>pauseTouch());
