@@ -683,6 +683,23 @@ function makeNameTag(name,color){
   g.fillStyle='#'+new THREE.Color(color).getHexString();g.fillText(name,128,45);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:true,transparent:true}));s.scale.set(2.4,0.6,1);return s;
 }
+// Silhouette seen through walls: drawn after the world but before the avatars themselves (renderOrder), only where something is in
+// front of the body. A slightly inflated rim, bright enough to bloom, goes under a fill in the player's color.
+// Depth is pulled 0.3 m towards the camera so feet dipping into the snow don't light up.
+const RIM_ORDER=1,FILL_ORDER=2,BODY_ORDER=3;
+function makeXrayMat(color,rim){
+  const c=new THREE.Color(color);
+  if(rim)c.multiplyScalar(Math.min(9,1.8/(0.2126*c.r+0.7152*c.g+0.0722*c.b+0.01)));else c.multiplyScalar(1.2);
+  const m=new THREE.MeshBasicMaterial({color:c,fog:false,depthWrite:false,depthFunc:THREE.GreaterDepth});
+  m.onBeforeCompile=sh=>{
+    if(rim)sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec3 xs=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
+    transformed+=sign(position)*(0.025+0.0025*distance(cameraPosition,modelMatrix[3].xyz))/xs;`);
+    sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    vec4 xq=projectionMatrix*(mvPosition+vec4(0.,0.,0.3,0.));gl_Position.z=xq.z/max(xq.w,0.01)*gl_Position.w;`);};
+  m.customProgramCacheKey=()=>rim?'xrayRim':'xrayFill';
+  return m;
+}
 class Avatar{
   constructor(color,name,isLocal){
     this.P=new Float32Array(NJ*3);this.Q=new Float32Array(NJ*3);this.T=new Float32Array(NJ*3);
@@ -704,7 +721,12 @@ class Avatar{
     this.thL=mk(pants);this.thR=mk(pants);this.shL=mk(pants);this.shR=mk(pants);this.ftL=mk(boot);this.ftR=mk(boot);
     this.gun=makeGun();this.gun.scale.setScalar(0.85);this.gun.userData.baseScale=0.85;scene.add(this.gun);
     this.isLocal=isLocal;
-    if(!isLocal){this.tag=makeNameTag(name,color);scene.add(this.tag);}
+    if(!isLocal){this.tag=makeNameTag(name,color);scene.add(this.tag);
+      const body=[];this.group.traverse(o=>{if(o.isMesh)body.push(o);});
+      this.xray=[];for(const[rim,order]of[[true,RIM_ORDER],[false,FILL_ORDER]]){const xm=makeXrayMat(color,rim);
+        for(const o of body){const x=new THREE.Mesh(boxG,xm);x.renderOrder=order;o.add(x);this.xray.push(x);}}
+      for(const o of body)o.renderOrder=BODY_ORDER;
+      this.gun.traverse(o=>{o.renderOrder=BODY_ORDER;});}
   }
   dispose(){scene.remove(this.group);scene.remove(this.gun);if(this.tag)scene.remove(this.tag);}
   reset(pos,yaw){
@@ -785,7 +807,7 @@ class Avatar{
     if(st.dead)this.gun.quaternion.copy(this.torso.quaternion);
     else this.gun.quaternion.setFromEuler(new THREE.Euler(st.pitch,st.yaw,0,'YXZ'));
     this.gun.position.addScaledVector(new V3(0,0.1,-0.12).applyQuaternion(this.gun.quaternion),1);
-    if(this.tag){this.tag.position.set(P[0],P[1]+0.75,P[2]);this.tag.visible=!st.dead;}
+    if(this.tag){this.tag.position.set(P[0],P[1]+0.75,P[2]);this.tag.visible=!st.dead;for(const x of this.xray)x.visible=!st.dead;}
     // breath vapor
     this.breath-=1/60;if(this.breath<=0&&!st.dead){this.breath=rand(1.3,2);const f=new V3(0,0,-1).applyQuaternion(this.torso.quaternion);
       for(let i=0;i<4;i++)SMK.emit(P[0]+f.x*0.25,P[1]-0.05,P[2]+f.z*0.25,f.x*0.8+rand(-0.2,0.2),rand(0.1,0.4),f.z*0.8+rand(-0.2,0.2),rand(0.9,1.4),0.12,0.55,1,1,1,0.95,0.97,1,0.35,1.5,-0.1,2);}
