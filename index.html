@@ -73,6 +73,8 @@ canvas{display:block}
 .pu i{position:absolute;left:0;bottom:0;height:3px;background:var(--c)}
 .pu small{color:#fff;opacity:.7;font-weight:600;letter-spacing:.5px;text-shadow:none;margin-left:6px}
 #matchbar{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(8,12,28,.66);border:1px solid rgba(255,200,90,.4);border-radius:10px;padding:7px 18px;font-weight:800;font-size:15px;letter-spacing:1.5px;color:#ffd35a;white-space:nowrap;display:none}
+#disbar{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(10,40,74,.78);border:1px solid rgba(140,215,255,.6);border-radius:10px;padding:7px 18px;font-weight:800;font-size:15px;letter-spacing:1.5px;color:#c4ecff;white-space:nowrap;display:none}#disbar.low{top:58px}
+#cold{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 45%,rgba(190,228,255,.75) 100%)}
 #scope{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;background:radial-gradient(circle at center,rgba(0,0,0,0) 41vmin,rgba(0,0,0,.95) 42vmin,#000 46vmin)}
 #scope i{position:absolute;background:rgba(0,0,0,.85)}
 #scope .h{left:calc(50% - 42vmin);width:84vmin;top:50%;height:1px}#scope .v{top:calc(50% - 42vmin);height:84vmin;left:50%;width:1px}
@@ -100,7 +102,7 @@ body.touch #hpwrap{bottom:auto;top:44px;left:16px;width:180px}body.touch #hptext
 body.touch #speed{bottom:auto;top:10px;right:auto;left:50%;transform:translateX(-50%);font-size:28px;text-align:center}
 body.touch #pups{bottom:auto;top:86px;left:16px;width:170px;gap:3px}body.touch .pu{font-size:10px;padding:2px 8px 4px}body.touch .pu small{font-size:9px}
 body.touch #status{top:auto;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;text-align:center}
-body.touch #matchbar{top:54px;font-size:11px;padding:4px 10px}body.touch #banner{font-size:26px}body.touch #bannersub{font-size:13px;top:calc(28% + 36px)}
+body.touch #matchbar,body.touch #disbar{top:54px;font-size:11px;padding:4px 10px}body.touch #disbar.low{top:84px}body.touch #banner{font-size:26px}body.touch #bannersub{font-size:13px;top:calc(28% + 36px)}
 @media (max-height:780px){.panel{padding:18px 40px}.panel h1{font-size:54px}.panel h2{margin:0 0 12px}.controls{margin-top:12px;line-height:1.65}#netinfo{margin-top:8px}}
 @media (max-height:520px){#modes{margin-top:10px}.panel #modes button{padding:8px 18px;font-size:15px}#matchinfo{margin-top:6px;font-size:12px}.panel{padding:14px 26px}.panel h1{font-size:40px;letter-spacing:4px}.panel h2{margin:2px 0 10px;font-size:11px}.panel button{margin-top:10px;padding:8px 40px;font-size:18px}#touchhelp{margin-top:8px;line-height:1.5;font-size:12px}}
 @media (orientation:portrait){body.touch #rotate{display:flex}}
@@ -120,6 +122,7 @@ body.touch #matchbar{top:54px;font-size:11px;padding:4px 10px}body.touch #banner
   <div id="cross"><div id="cdring"></div><div class="ch a"></div><div class="ch b"></div><div class="ch c"></div><div class="ch d"></div><div class="ch e"></div><div id="hitm"></div></div>
   <div id="status"></div>
   <div id="matchbar"></div>
+  <div id="disbar"></div>
   <div id="killfeed"></div>
   <div id="hpwrap"><div id="hptext">100<small>HEALTH</small></div><div id="hpbar"><div id="hpfill"></div></div></div>
   <div id="mode">FIRST PERSON</div>
@@ -130,6 +133,7 @@ body.touch #matchbar{top:54px;font-size:11px;padding:4px 10px}body.touch #banner
   <div id="board"><h3 id="boardh">SNOW VILLAGE · FREE FOR ALL</h3><table><thead><tr><th>PLAYER</th><th>KILLS</th><th id="boardd">DEATHS</th></tr></thead><tbody id="boardbody"></tbody></table></div>
   <div id="hint">Click = shoot (the recoil launches you) · Hold <b>RIGHT-CLICK</b> to aim · Hold <b>SHIFT</b> to slide · Grab the glowing <b>🎁 gifts</b> for gun upgrades and abilities</div>
 </div>
+<div id="cold"></div>
 <div id="snowhit"></div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
@@ -158,10 +162,11 @@ body.touch #matchbar{top:54px;font-size:11px;padding:4px 10px}body.touch #banner
       <kbd>Mouse</kbd> aim · <kbd>Click</kbd> shoot: explosive rounds, huge recoil<br>
       <kbd>Space</kbd> jump · <kbd>Shift</kbd> / <kbd>C</kbd> slide (go downhill = insane speed)<br>
       <kbd>V</kbd> first / third person · <kbd>Tab</kbd> scoreboard<br>
-      <kbd>Right-click</kbd> hold to aim through the scope: fast, dead straight shots · <kbd>Wheel</kbd> zoom<br>
+      <kbd>Right-click</kbd> hold to aim through the scope: fast, straight shots, extra damage on a direct hit · <kbd>Wheel</kbd> zoom<br>
       <kbd>G</kbd> throw your gun (needs a Gun Grenade gift)<br>
       <kbd>E</kbd> dash (needs a Dash gift) · <kbd>Shift</kbd> in the air: ground pound (needs its gift)<br>
       Find glowing 🎁 gifts around the village for gun upgrades and abilities<br>
+      Winter disasters strike every minute or so: watch for the warning at the top<br>
       Tip: shoot the ground under you to rocket-jump
     </div>
     <div id="touchhelp">Left thumb: move · Right thumb: drag to look<br>FIRE (drag it to aim while firing) · JUMP · SLIDE and AIM toggle<br>Find glowing 🎁 gifts for gun upgrades and abilities</div>
@@ -227,14 +232,15 @@ sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.05;
 scene.add(sun,sun.target);
 
 // sky dome
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sunDir:{value:SUN_DIR}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sunDir:{value:SUN_DIR},storm:{value:0}},
 vertexShader:`varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-fragmentShader:`uniform vec3 sunDir;varying vec3 vDir;void main(){vec3 d=normalize(vDir);float h=d.y;
+fragmentShader:`uniform vec3 sunDir;uniform float storm;varying vec3 vDir;void main(){vec3 d=normalize(vDir);float h=d.y;
 vec3 zen=vec3(0.07,0.17,0.48);vec3 hor=vec3(0.98,0.70,0.58);
 vec3 col=mix(hor,zen,pow(clamp(h,0.,1.),0.5));
 col=mix(col,vec3(0.70,0.74,0.86),smoothstep(0.06,-0.04,h));
 float s=max(dot(d,sunDir),0.);
 col+=vec3(1.0,0.6,0.3)*pow(s,6.)*0.55+vec3(1.,0.85,0.6)*pow(s,700.)*30.;
+col=mix(col,vec3(0.70,0.74,0.86),storm);
 gl_FragColor=vec4(col,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(2000,32,16),skyMat);sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 
@@ -398,7 +404,7 @@ baseH.set(heights);
 
 // match state (see MATCH MODE). ph phase, key world copy, order falling order of the cells, di/wi how many fell / are warned,
 // cols cell -> its blocks, inKey the world copy you take part in, out = only watching
-const M={on:false,ph:'wait',seed:0,key:0,t0:0,cr:0,order:[],n:0,di:0,wi:0,cols:new Map(),voidY:-80,inKey:0,out:false,grace:0,lastDead:null,spec:null,wins:0,wId:null,wName:'',tick:0};
+const M={on:false,ph:'wait',seed:0,key:0,t0:0,cr:0,order:[],n:0,di:0,wi:0,cols:new Map(),voidY:-80,cx:0,cz:0,inKey:0,out:false,grace:0,lastDead:null,spec:null,wins:0,wId:null,wName:'',tick:0};
 // terrain chunks
 const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.88,metalness:0,envMapIntensity:0.3});
 const chunkIndex=(()=>{const idx=[],S=CH+1;for(let j=0;j<CH;j++)for(let i=0;i<CH;i++){const a=j*S+i,b=a+1,c=a+S,d=c+1;idx.push(a,c,b,b,c,d);}return new THREE.BufferAttribute(new Uint16Array(idx),1);})();
@@ -648,9 +654,9 @@ function updateLights(dt){for(const L of lights){if(L.t>=L.dur){L.l.intensity=0;
 const SNOW_N=9000;
 const snowGeo=new THREE.BufferGeometry();{const p=new Float32Array(SNOW_N*3),s=new Float32Array(SNOW_N);for(let i=0;i<SNOW_N;i++){p[i*3]=Math.random();p[i*3+1]=Math.random();p[i*3+2]=Math.random();s[i]=Math.random();}
 snowGeo.setAttribute('position',new THREE.BufferAttribute(p,3));snowGeo.setAttribute('seed',new THREE.BufferAttribute(s,1));}
-const snowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},cam:{value:new V3()},box:{value:new V3(110,60,110)},uScale:{value:1},map:{value:glowTex}},
-vertexShader:`attribute float seed;uniform float t;uniform vec3 cam;uniform vec3 box;uniform float uScale;varying float vA;
-void main(){vec3 p=position*box;p.y-=t*(1.6+seed*1.8);p.x+=t*2.2+sin(t*0.9+seed*40.)*0.9;p.z+=t*0.8+cos(t*0.7+seed*25.)*0.7;
+const snowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},off:{value:new V3()},cam:{value:new V3()},box:{value:new V3(110,60,110)},uScale:{value:1},map:{value:glowTex}},
+vertexShader:`attribute float seed;uniform float t;uniform vec3 off;uniform vec3 cam;uniform vec3 box;uniform float uScale;varying float vA;
+void main(){vec3 p=position*box+off;p.y-=t*(1.6+seed*1.8);p.x+=t*2.2+sin(t*0.9+seed*40.)*0.9;p.z+=t*0.8+cos(t*0.7+seed*25.)*0.7;
 p=mod(p-cam+box*0.5,box)-box*0.5+cam;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;
 gl_PointSize=clamp((0.07+seed*0.07)*uScale/max(d,0.1),1.0,40.0);vA=(1.0-smoothstep(25.0,55.0,d))*0.85;}`,
 fragmentShader:`uniform sampler2D map;varying float vA;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vec3(1.0),t.a*vA);}`});
@@ -1266,6 +1272,7 @@ let myId=localStorage.getItem('xg_id');if(!myId){myId=Math.random().toString(36)
 const myColor=new THREE.Color().setHSL(Math.random(),0.75,0.52).getHex();
 const me={pos:new V3(0,40,0),vel:new V3(),yaw:0,pitch:0,onGround:false,groundN:new V3(0,1,0),sliding:false,hp:100,dead:false,respawnT:0,tumble:0,invuln:0,cool:0,kills:0,deaths:0,name:'Player',eye:0.7,stepPh:0,jumpCd:0,speed:0,killer:'',lastBy:null,lastByT:0,deadT:0,cdMax:COOLDOWN};
 const maxHp=()=>M.on?1000:100;
+const snipeDmg=()=>M.on?300:150; // direct hit through the scope (normal direct hits do about 90)
 me.up=new Float32Array(UPG.length);me.airJ=0;me.airT=0;me.dashCd=0;me.pound=false;me.poundY=0;me.spPrev=false;me.slPrev=false;me.throws=0;me.frozenT=0;me.dmgAcc=0;
 me.av=new Avatar(myColor,'',true);
 vmArm.material.color.setHex(myColor);
@@ -1383,9 +1390,10 @@ function updateMe(dt){
       const fr=Math.exp(-(hs<5?1.2:0.18)*dt);v.x*=fr;v.z*=fr;
       if(hs<9&&wl>0){v.x+=wx*9*dt;v.z+=wz*9*dt;}
     }else{
-      if(hs<=run+0.5){const k=1-Math.exp(-14*dt);v.x+=(wx*run-v.x)*k;v.z+=(wz*run-v.z)*k;
+      const ice=raging(FREEZE);if(ice){v.x+=G*n.x*n.y*0.3*dt;v.z+=G*n.z*n.y*0.3*dt;}
+      if(hs<=run+0.5){const k=1-Math.exp(-(ice?1.1:14)*dt);v.x+=(wx*run-v.x)*k;v.z+=(wz*run-v.z)*k;
         if(has(A_SPEED)&&hs>RUN&&Math.random()<dt*30)ADD.emit(me.pos.x+rand(-0.3,0.3),me.pos.y-HH+rand(0.1,0.5),me.pos.z+rand(-0.3,0.3),-v.x*0.15,rand(0,1),-v.z*0.15,rand(0.3,0.5),0.25,0.04,3.5,3,0.5,1.4,1,0.1,1,1,0,4);}
-      else{const fr=Math.exp(-2.4*dt);v.x*=fr;v.z*=fr;v.x+=wx*16*dt;v.z+=wz*16*dt;}
+      else{const fr=Math.exp(-(ice?0.3:2.4)*dt);v.x*=fr;v.z*=fr;v.x+=wx*16*dt;v.z+=wz*16*dt;}
     }
     if(keys.Space&&me.jumpCd<=0){v.y=Math.max(v.y,0)+JUMP*(um&U_MOON?1.4:1);v.x+=n.x*3;v.z+=n.z*3;me.onGround=false;me.jumpCd=0.3;jumped=true;
       for(let i=0;i<12;i++){randUnit(tv);SMK.emit(me.pos.x+tv.x*0.4,me.pos.y-HH+0.1,me.pos.z+tv.z*0.4,tv.x*3,Math.abs(tv.y)*2,tv.z*3,rand(0.5,1),0.3,1.4,0.96,0.97,1,0.9,0.92,1,0.6,3,2,2);}}
@@ -1404,6 +1412,7 @@ function updateMe(dt){
   if((um&U_MOON)&&!me.onGround&&Math.random()<dt*10)ADD.emit(me.pos.x+rand(-0.3,0.3),me.pos.y-HH,me.pos.z+rand(-0.3,0.3),0,-0.5,0,rand(0.4,0.8),0.15,0.03,1.6,1.8,3,0.4,0.5,1.2,1,0.5,0,4);
   if(me.pound){v.y=Math.min(v.y,-58);
     for(let i=0;i<3;i++)ADD.emit(me.pos.x+rand(-0.4,0.4),me.pos.y+rand(0,1),me.pos.z+rand(-0.4,0.4),0,rand(2,8),0,rand(0.25,0.45),0.6,0.08,3.5,1.6,0.4,1.4,0.3,0.05,1,1,0,4);}
+  disasterForces(dt);if(me.dead)return;
   const impact=moveBody(me,dt,jumped);
   if(me.onGround){me.airT=0;me.airJ=2;if(me.pound)poundLand(um);}else me.airT+=dt;
   me.speed=v.length();
@@ -1509,7 +1518,7 @@ function updateProjectiles(dt){
   updatePending(dt);
   for(let i=projectiles.length-1;i>=0;i--){
     const pr=projectiles[i];pr.life-=dt;pr.prev.copy(pr.pos);
-    const steps=Math.ceil(pr.vel.length()*dt/0.4),h=dt/steps;let hit=false;
+    const steps=Math.ceil(pr.vel.length()*dt/0.4),h=dt/steps;let hit=false,hitId=null;
     for(let s=0;s<steps&&!hit;s++){
       pr.vel.y-=(pr.k===1?22:pr.k===2?30:pr.sn||pr.u&U_RAIL?0:5)*h;
       if(pr.local&&pr.k===0&&(pr.u&U_HOMING))homing(pr,h);
@@ -1518,7 +1527,7 @@ function updateProjectiles(dt){
       if(pr.skip>0)pr.skip-=pr.vel.length()*h;
       const bore=pr.skip>0,inT=!bore&&p.y<heightAt(p.x,p.z),inB=!bore&&!inT&&solidAt(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
       if(inT||inB){if(pr.bn>0){pr.bn--;bounceProj(pr,px,py,pz,inT,h);}else if(pr.dr>0){pr.dr--;pr.skip=4;drillBlast(pr);}else hit=true;}
-      else if(pr.local){for(const r of remotes.values())if(!r.dead&&Math.hypot(r.pos.x-p.x,r.pos.y-p.y,r.pos.z-p.z)<1.15){hit=true;break;}}
+      else if(pr.local){for(const r of remotes.values())if(!r.dead&&Math.hypot(r.pos.x-p.x,r.pos.y-p.y,r.pos.z-p.z)<1.15){hit=true;hitId=r.id;break;}}
     }
     pr.mesh.position.copy(pr.pos);
     const pu=pr.u;let tr=0.6,tg=1.2,tb=4.5;
@@ -1537,7 +1546,7 @@ function updateProjectiles(dt){
       if(pr.local){const d=pr.vel.clone().normalize();pr.pos.addScaledVector(d,-0.35);
         const k=pr.k,u=pr.u;
         const m=(k===1?0.55:k===2?0.85:1)*(u&U_MEGA?1.9:1)*(k===0&&(u&U_MINI)?0.45:1)*(k===0&&(u&U_SHOTGUN)?0.5:1)*(k===0&&(u&U_RAIL)?1.4:1);
-        const b=mkBoom(pr.pos,m,u);
+        const b=mkBoom(pr.pos,m,u);if(pr.sd&&hitId)b.h=hitId; // sniped: that player takes snipeDmg()
         applyBoom(b,true);netSend({t:'boom',b});
         if(k===0){
           if((u&U_CLUSTER)&&projectiles.length<150){const uu=u&~(U_CLUSTER|U_FIRE|U_AIR|U_CHAIN|U_BOUNCE|U_HOMING|U_SNOWMAN|U_RAIL|U_DRILL);
@@ -1572,7 +1581,7 @@ function fire(){
   if(u&U_SHOTGUN)for(let i=0;i<6;i++){const a=i/6*Math.PI*2+rand(-0.3,0.3),s=rand(0.05,0.1);dirs.push(dir.clone().addScaledVector(r,Math.cos(a)*s).addScaledVector(upv,Math.sin(a)*s).normalize());}
   dirs.forEach((d,i)=>{
     const vel=d.clone().multiplyScalar(BULLET_SPEED*(u&U_RAIL?3:sn?2.5:1));if(!sn)vel.addScaledVector(me.vel,0.6); // scoped shots go exactly where you aim
-    spawnProjectile(myId,origin,vel,true,0,u,i===0&&!!(u&U_PORTAL),sn);
+    spawnProjectile(myId,origin,vel,true,0,u,i===0&&!!(u&U_PORTAL),sn);if(sn&&i===0&&!(u&U_MINI))projectiles[projectiles.length-1].sd=true; // one sniper bullet per shot, none for the Minigun
     const msg={t:'shot',id:myId,o:fx3(origin),v:fx3(vel)};if(sn)msg.z=1;if(u)msg.u=u;if(i>0)msg.q=1;
     if(i===0&&(u&U_SNOW)){const seed=(Math.random()*2e9)|0;throwSnowballs(myId,origin,seed,me.vel);msg.sb=seed;}
     netSend(msg);
@@ -1762,16 +1771,16 @@ function applyBoom(b,fx){
   const cd=camera.position.distanceTo(_a.set(x,y,z));
   sndBoom(cd,m);trauma=Math.min(1,trauma+Math.max(0,1.1-cd/(55*sm))*Math.min(1.3,sm));
   DEB.push(x,y,z,9*m,30*sm);
-  for(const r of remotes.values()){const d=r.pos.distanceTo(_a.set(x,y,z));if(d<9*m){r.av.impulse(x,y,z,10*m,40);if(b.s===myId&&!r.dead&&d<7.5*m){showHit();if(has(A_VAMP)&&!me.dead&&me.hp<maxHp()){me.hp=Math.min(maxHp(),me.hp+0.22*maxHp()*Math.min(1.5,m));vampFX(r.pos);}}}}
+  for(const r of remotes.values()){const d=r.pos.distanceTo(_a.set(x,y,z));if(d<9*m){r.av.impulse(x,y,z,10*m,40);if(b.s===myId&&!r.dead&&d<7.5*m){showHit(b.h===r.id);if(has(A_VAMP)&&!me.dead&&me.hp<maxHp()){me.hp=Math.min(maxHp(),me.hp+0.22*maxHp()*Math.min(1.5,m));vampFX(r.pos);}}}}
   if(!me.dead){
     const dx=me.pos.x-x,dy=me.pos.y-y,dz=me.pos.z-z,d=Math.hypot(dx,dy,dz),R=7.5*m;
     if(d<R){
       const f=1-d/R,inv=1/Math.max(d,0.001);_b.set(dx*inv,dy*inv+0.35,dz*inv).normalize();
       const self=b.s===myId,sh=!self&&(myMask()&U_SHIELD),kb=((self?36:46)*f+6*f)*Math.min(1.45,sm)*(sh?0.55:1);
-      if(!self&&(u&U_ICE)&&f>0.15){me.frozenT=Math.max(me.frozenT,sh?0.8:1.8);snowT=1;}
+      if(!self&&(u&U_ICE)&&f>0.15&&!isNature(b.s)){me.frozenT=Math.max(me.frozenT,sh?0.8:1.8);snowT=1;}
       me.vel.addScaledVector(_b,kb);me.onGround=me.pound=false;if(f>0.3)me.tumble=Math.max(me.tumble,0.4+f*1.2);
       me.av.impulse(x,y,z,R*1.4,kb*1.5);
-      if(me.invuln<=0){let dmg=Math.round(105*Math.pow(f,1.1)*Math.min(1,0.4+m*0.6));if(self)dmg=Math.round(dmg*0.22);if(dmg>0)damage(dmg,b.s);}
+      if(me.invuln<=0){let dmg=Math.round(105*Math.pow(f,1.1)*Math.min(1,0.4+m*0.6));if(self)dmg=Math.round(dmg*0.22);else if(b.h===myId)dmg=Math.max(dmg,snipeDmg());if(dmg>0)damage(dmg,b.s);}
     }
   }
 }
@@ -1782,7 +1791,7 @@ function angelSave(){
 }
 function damage(dmg,by){
   if(M.on&&M.ph==='end')return;
-  if(by!==myId){me.lastBy=by;me.lastByT=elapsed;}
+  if(by!==myId&&!(isNature(by)&&me.lastBy&&!isNature(me.lastBy)&&elapsed-me.lastByT<8)){me.lastBy=by;me.lastByT=elapsed;} // a player keeps the credit over the weather
   if(by!==myId&&(myMask()&U_SHIELD)){dmg=Math.max(1,Math.round(dmg*0.35));tone('sine',900,1500,0.15,0.12);}
   me.hp-=dmg;vigT=Math.min(1,vigT+dmg/60);trauma=Math.min(1,trauma+dmg/80);
   if(me.hp<=0&&!me.dead&&has(A_ANGEL)){angelSave();return;}
@@ -1791,12 +1800,12 @@ function damage(dmg,by){
 function die(by,fell){
     me.hp=0;me.dead=true;me.deadT=0;me.deaths++;me.respawnT=fell?1.5:3.5;stopAim();me.killer=by;me.up.fill(0);me.throws=0;me.frozenT=0;me.dmgAcc=0;
     const kn=by===myId?'yourself':nameOf(by);if(roundOn()){M.lastDead=myId;localStorage.setItem('xg_out',M.key);}
-    $('deathh').textContent=roundOn()?'YOU ARE OUT!':fell?'YOU FELL!':'BLOWN UP!';
-    $('deathby').textContent=fell?(by===myId?'You fell off the map':'Knocked off the map by '+kn):by===myId?'You blew yourself up':'Blown up by '+kn;$('death').style.display='block';
+    $('deathh').textContent=roundOn()?'YOU ARE OUT!':fell?'YOU FELL!':isNature(by)?'WIPED OUT!':'BLOWN UP!';
+    $('deathby').textContent=fell?(by===myId?'You fell off the map':'Knocked off the map by '+kn):by===myId?'You blew yourself up':(isNature(by)?'Killed by ':'Blown up by ')+kn;$('death').style.display='block';
     deathFX(me.pos,myColor);me.av.impulse(me.pos.x,me.pos.y-1,me.pos.z,4,30);
     netSend({t:'die',id:myId,k:by,f:fell?1:0});addFeed(by,myId,fell);
 }
-function nameOf(id){if(id===myId)return me.name;const r=remotes.get(id);return r?r.name:'someone';}
+function nameOf(id){if(id===myId)return me.name;if(isNature(id))return id.slice(1,20);const r=remotes.get(id);return r?r.name:'someone';}
 
 // ============================================================ MATCH MODE (one life, the ground falls away cell by cell)
 // The lobby host owns the round: it sends phase, seed and clock, and every client derives the same arena and the same falling
@@ -1808,6 +1817,7 @@ const newKey=()=>1+Math.floor(Math.random()*2e9);
 const dirtyChunks=new Set();
 
 function resetWorld(){
+  stopDisaster();D.id=D.next=0;
   heights.set(baseH);scorch.fill(0);holes.fill(0);warned.fill(0);
   const m4=new THREE.Matrix4();
   blockList.forEach((b,i)=>{if(!b.dead)return;b.dead=false;solidMap.set(bkey(b.x,b.y,b.z),i);m4.makeTranslation(b.x+0.5,b.y+0.5,b.z+0.5);(b.t===T_WIN?winMesh:blockMesh).setMatrixAt(b.ii,m4);blocksDirty=true;});
@@ -1837,7 +1847,7 @@ function setupArena(seed){
     list.push({c,k:d/ARENA_R+0.3*vnoise(x*0.07+oz,z*0.07+ox)+0.4*rng()});
   }
   list.sort((a,b)=>b.k-a.k);
-  M.seed=seed;M.order=list.map(o=>o.c);M.n=list.length;M.di=M.wi=0;M.voidY=low-40;M.cols.clear();
+  M.cx=ax;M.cz=az;M.seed=seed;M.order=list.map(o=>o.c);M.n=list.length;M.di=M.wi=0;M.voidY=low-40;M.cols.clear();
   blockList.forEach((b,bi)=>{const c=cellAt(b.x,b.z);if(holes[c])removeBlock(bi);else{let a=M.cols.get(c);if(!a)M.cols.set(c,a=[]);a.push(bi);}});
   // gifts move into the arena, most of them where the ground lasts longest
   gifts.forEach((gf,i)=>{
@@ -1961,6 +1971,180 @@ function matchText(){
   return s;
 }
 
+// ============================================================ WINTER DISASTERS
+// The lobby host picks a disaster and sends kind + seed + clock (and where the players are). Everything else follows from the
+// seed, so every client sees the same avalanche, tornado path and falling ice. Each client only hurts its own player.
+const BLIZZARD=0,AVALANCHE=1,ICEFALL=2,TORNADO=3,FREEZE=4,D_WARN=5;
+const DIS=[
+  {n:'BLIZZARD',d:'Hide behind a wall or under a roof, the cold hurts',by:'~the blizzard',dur:24},
+  {n:'AVALANCHE',d:'Get up high or hide behind a house',by:'~the avalanche',dur:0},
+  {n:'FALLING ICE',d:'Stay out of the red circles',by:'~falling ice',dur:20},
+  {n:'SNOW TORNADO',d:'Run away from it, or ride it',by:'~the tornado',dur:26},
+  {n:'FLASH FREEZE',d:'The ground is ice. Keep moving or you freeze',by:'~the cold',dur:20},
+];
+// k kind (-1 = none), next = when the host starts the next one, cover = safe from wind and snow right now
+const D={k:-1,id:0,seed:0,t0:0,dur:0,tg:[],cx:0,cz:0,R:190,dx:1,dz:0,v:0,next:0,last:-1,tick:0,ice:[],ii:0,acc:0,accT:0,hitT:0,stillT:0,cover:false,coverT:0,storm:0,frost:0,px:0,pz:0,ph:[0,0,0],sndT:0};
+const dEl=()=>(performance.now()-D.t0)/1000;
+const raging=k=>D.k===k&&dEl()>=D_WARN;
+const isNature=id=>typeof id==='string'&&id[0]==='~';
+function startDisaster(k,seed,id,el,tg){
+  stopDisaster();
+  D.k=D.last=k;D.seed=seed;D.id=id;D.t0=performance.now()-el*1000;D.tg=tg;
+  D.cx=M.on?M.cx:0;D.cz=M.on?M.cz:0;D.R=M.on?ARENA_R:190;
+  const rng=mulberry32(seed),a=rng()*Math.PI*2;D.dx=Math.cos(a);D.dz=Math.sin(a);D.ph=[rng()*6.28,rng()*6.28,rng()<0.5?1:-1];
+  D.v=M.on?26:34;D.dur=D_WARN+(k===AVALANCHE?(D.R+30)*2/D.v:DIS[k].dur);
+  D.acc=D.accT=D.hitT=D.stillT=0;D.ice=[];D.ii=0;
+  if(k===ICEFALL){const n=M.on?75:110;
+    for(let i=0;i<n;i++){
+      let x=D.cx,z=D.cz,r=D.R;const near=rng()<0.5,j=Math.floor(rng()*tg.length),b=rng()*Math.PI*2,q=Math.sqrt(rng()),jit=rng();
+      if(near&&tg.length){x=tg[j][0];z=tg[j][1];r=38;}
+      D.ice.push({t:D_WARN+(i+jit)/n*(DIS[k].dur-2),x:x+Math.cos(b)*q*r,z:z+Math.sin(b)*q*r});}
+    D.ice.sort((p,q)=>p.t-q.t);}
+  if(el<D_WARN+3){banner(DIS[k].n+'!',DIS[k].d);for(let i=0;i<3;i++)tone('sawtooth',300,620,0.55,0.13,i*0.7);}
+  stepIce();
+}
+function stopDisaster(){D.k=-1;D.ice=[];D.ii=0;D.cover=false;avMesh.visible=tornado.visible=iceMesh.visible=iceRing.visible=false;}
+const disMsg=()=>({t:'dis',k:D.k,seed:D.seed,id:D.id,el:dEl(),tg:D.tg,r:M.on?M.key:0});
+function onDisMsg(m){
+  if(net.isHost||!playing||m.id===D.id||!DIS[m.k]||(M.on?m.r!==M.key||M.ph!=='live':m.r))return;
+  const tg=(Array.isArray(m.tg)?m.tg:[]).slice(0,12).filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]));
+  startDisaster(m.k,m.seed|0,m.id,Math.max(0,+m.el||0),tg);
+}
+// host only; on a timer so a background tab keeps the weather going
+setInterval(()=>{
+  if(!playing)return;
+  if(D.k>=0){stepIce();if(dEl()>D.dur)endDisaster();}
+  if(!net.isHost&&typeof Peer!=='undefined'){D.next=0;return;}
+  if(M.on&&(M.ph!=='live'||matchEl()<T_CALM)){D.next=0;return;}
+  const now=performance.now();
+  if(D.k>=0){if(++D.tick%8===0)netSend(disMsg());return;}
+  if(!D.next)D.next=now+(M.on?8:20)*1000;
+  if(now<D.next)return;
+  let k;do k=Math.floor(Math.random()*DIS.length);while(k===D.last);
+  const tg=[];if(!me.dead)tg.push([r2(me.pos.x),r2(me.pos.z)]);for(const r of remotes.values())if(!r.dead&&tg.length<12)tg.push([r2(r.pos.x),r2(r.pos.z)]);
+  startDisaster(k,newKey(),newKey(),0,tg);netSend(disMsg());
+},250);
+function endDisaster(){stopDisaster();D.next=performance.now()+rand(25,45)*1000;}
+// ---------- falling ice: a normal (icy) explosion with the same id on every client
+function stepIce(){
+  const el=dEl();
+  while(D.k===ICEFALL&&D.ii<D.ice.length&&D.ice[D.ii].t<=el){
+    const i=D.ii++,c=D.ice[i];if(holes[cellAt(c.x,c.z)])continue;
+    const y=topAt(c.x,c.z)+0.3,b={id:'ice:'+D.id+':'+i,p:[r2(c.x),r2(y),r2(c.z)],s:DIS[ICEFALL].by,m:0.75,u:U_ICE,c:1};if(M.on)b.r=M.key;
+    applyBoom(b,el-c.t<0.6&&camera.position.distanceTo(_a.set(c.x,y,c.z))<170);}
+}
+// ---------- what it does to you
+function inCover(dx,dz){ // a wall on the side it comes from, or a roof
+  const p=me.pos,y=Math.floor(p.y);
+  for(let s=1;s<=5;s++)if(solidAt(Math.floor(p.x-dx*s),y,Math.floor(p.z-dz*s)))return true;
+  for(let h=1;h<14;h++)if(solidAt(Math.floor(p.x),y+h,Math.floor(p.z)))return true;
+  return false;
+}
+function chill(rate,dt){D.acc+=rate*maxHp()*dt;D.accT+=dt;if(D.accT<0.5)return;const n=Math.round(D.acc);D.acc=D.accT=0;if(n>0&&me.invuln<=0)damage(n,DIS[D.k].by);}
+const avFront=()=>-(D.R+30)+Math.max(0,dEl()-D_WARN)*D.v;
+function tornadoAt(){const t=dEl(),r=D.R*0.7,w=13/r*D.ph[2];D.px=D.cx+Math.sin(D.ph[0]+t*w)*r;D.pz=D.cz+Math.cos(D.ph[1]+t*w*0.8)*r;}
+function disasterForces(dt){
+  if(D.k<0||dEl()<D_WARN)return;
+  const v=me.vel,p=me.pos,grip=me.onGround&&!me.sliding;D.hitT-=dt;
+  if((D.coverT-=dt)<=0){D.coverT=0.2;D.cover=(D.k===BLIZZARD||D.k===AVALANCHE)&&inCover(D.dx,D.dz);}
+  if(D.k===BLIZZARD){
+    if(D.cover)return;
+    const g=0.65+0.35*Math.sin(dEl()*1.7),a=(grip?65:10)*g;v.x+=D.dx*a*dt;v.z+=D.dz*a*dt;
+    if(me.hp>0.1*maxHp())chill(0.016,dt); // hurts, but never finishes anyone off
+  }else if(D.k===AVALANCHE){
+    const rx=p.x-D.cx,rz=p.z-D.cz,al=rx*D.dx+rz*D.dz-avFront(),lat=Math.abs(rz*D.dx-rx*D.dz);
+    trauma=Math.max(trauma,0.45*(1-Math.min(1,Math.abs(al)/60)));
+    if(D.hitT<=0&&al>-8&&al<3&&lat<D.R+30&&p.y-HH-groundAt(p.x,p.z)<8&&!D.cover&&me.invuln<=0){
+      D.hitT=3;v.x=D.dx*(D.v+3);v.z=D.dz*(D.v+3);v.y=Math.max(v.y,11);me.onGround=me.pound=false;me.tumble=1.6;snowT=1;trauma=1;sndThud(40);
+      me.av.impulse(p.x-D.dx*2,p.y-1,p.z-D.dz*2,6,40);damage(Math.round(0.3*maxHp()),DIS[AVALANCHE].by);}
+  }else if(D.k===TORNADO){
+    tornadoAt();const ox=D.px-p.x,oz=D.pz-p.z,d=Math.hypot(ox,oz)||0.01,h=p.y-groundAt(D.px,D.pz);
+    if(d>32||h>48||h<-12)return;
+    const q=1-d/32,m=grip?5:1,pull=(6+30*q)*m,sw=26*q*m;
+    v.x+=(ox/d*pull-oz/d*sw*D.ph[2])*dt;v.z+=(oz/d*pull+ox/d*sw*D.ph[2])*dt;
+    if(d<7){v.y=lerp(v.y,25,1-Math.exp(-6*dt));me.onGround=me.pound=false;me.tumble=Math.max(me.tumble,0.5);chill(0.14,dt);}
+  }else if(D.k===FREEZE){
+    if(me.onGround&&me.frozenT<=0&&v.length()<4&&me.invuln<=0)D.stillT+=dt;else D.stillT=Math.max(0,D.stillT-dt*3);
+    if(D.stillT>2){D.stillT=0;me.frozenT=1.2;sndChime(0);damage(Math.round(0.08*maxHp()),DIS[FREEZE].by);}
+  }
+}
+// ---------- what it looks like
+const snowLump=new THREE.MeshStandardMaterial({color:0xf4f8ff,roughness:0.9,flatShading:true,emissive:0x1c2438});
+const avMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),snowLump,290);
+const iceGeo=new THREE.ConeGeometry(0.8,6,7);iceGeo.rotateX(Math.PI);iceGeo.translate(0,3,0);
+const iceMesh=new THREE.InstancedMesh(iceGeo,new THREE.MeshStandardMaterial({color:0x9edcff,roughness:0.08,metalness:0.1,emissive:0x1a5a8a,envMapIntensity:2}),32);
+const ringG=new THREE.RingGeometry(0.82,1,36);ringG.rotateX(-Math.PI/2);
+const iceRing=new THREE.InstancedMesh(ringG,new THREE.MeshBasicMaterial({color:new THREE.Color(5,0.5,0.4),transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide}),32);
+const tornado=new THREE.Group(),tornBits=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),snowLump,200),funnels=[];
+{
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='rgba(120,138,172,0.5)';g.fillRect(0,0,256,128); // darker than the sky, or nobody would see it
+  for(let i=0;i<170;i++){const y=Math.random()*128,x=Math.random()*256,w=40+Math.random()*130;const q=Math.random()<0.5?'88,104,140':'245,249,255';g.fillStyle=`rgba(${q},${0.1+Math.random()*0.35})`;const h=1+Math.random()*4;g.fillRect(x,y,w,h);g.fillRect(x-256,y,w,h);}
+  for(let i=0;i<3;i++){const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;
+    const ge=new THREE.CylinderGeometry(13+i*4,1.5+i*1.5,58,28,6,true);ge.translate(0,29,0);
+    const f=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0.8-i*0.2,depthWrite:false,side:THREE.DoubleSide}));f.renderOrder=3;f.frustumCulled=false;funnels.push(f);tornado.add(f);}
+  tornBits.frustumCulled=false;tornado.add(tornBits);
+}
+for(const m of[avMesh,iceMesh,iceRing]){m.frustumCulled=false;m.visible=false;scene.add(m);}
+avMesh.castShadow=true;tornado.visible=false;scene.add(tornado);
+const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_de=new THREE.Euler(),_dp=new V3(),_ds=new V3();
+const putInst=(mesh,i,x,y,z,sx,sy,rx,ry)=>mesh.setMatrixAt(i,_dm.compose(_dp.set(x,y,z),_dq.setFromEuler(_de.set(rx,ry,0,'YXZ')),_ds.set(sx,sy,sx)));
+const CALM_WIND=WIND.clone(),ICE_TINT=new THREE.Color(0.5,0.8,1.12),WHITE=new THREE.Color(1,1,1);
+function updateDisaster(dt){
+  if(D.k>=0){
+    if(M.on&&M.ph!=='live')stopDisaster();
+    else{stepIce();if(dEl()>D.dur)endDisaster();}
+  }
+  const el=dEl(),bl=raging(BLIZZARD),fr=raging(FREEZE),cp=camera.position;
+  // weather fades in and out
+  D.storm=lerp(D.storm,bl?1:D.k===AVALANCHE||D.k===TORNADO?0.22:0,1-Math.exp(-1.3*dt));D.frost=lerp(D.frost,fr?1:0,1-Math.exp(-2.5*dt));
+  const k=D.storm;scene.fog.density=0.0024+0.021*k*k;skyMat.uniforms.storm.value=Math.min(1,k*1.15);sun.intensity=2.1*(1-0.75*k);
+  const ws=bl?15:CALM_WIND.length(),wk=1-Math.exp(-1.5*dt);WIND.x=lerp(WIND.x,bl?D.dx*ws:CALM_WIND.x,wk);WIND.z=lerp(WIND.z,bl?D.dz*ws:CALM_WIND.z,wk);
+  const so=snowMat.uniforms.off.value;so.x=(so.x+(WIND.x-CALM_WIND.x)*1.6*dt)%110;so.z=(so.z+(WIND.z-CALM_WIND.z)*1.6*dt)%110;so.y=(so.y-k*9*dt)%60;
+  terrainMat.color.copy(WHITE).lerp(ICE_TINT,D.frost);terrainMat.roughness=0.88-0.7*D.frost;terrainMat.envMapIntensity=0.3+0.9*D.frost;
+  $('cold').style.opacity=Math.max(D.frost*(0.45+Math.min(0.5,D.stillT*0.25)),bl&&!me.dead?(D.cover?0.25:0.8):0).toFixed(2);
+  if(D.k<0)return;
+  if(bl)for(let n=(isTouch?70:150)*dt+Math.random();n>=1;n--){ // snow driven past the camera
+    const x=cp.x-D.dx*rand(0,26)+rand(-22,22),z=cp.z-D.dz*rand(0,26)+rand(-22,22),s=rand(22,38);
+    SMK.emit(x,cp.y+rand(-5,9),z,D.dx*s,rand(-3,1),D.dz*s,rand(0.8,1.4),rand(0.8,2),rand(3,6),0.95,0.97,1,0.9,0.93,1,0.3,0.1,0,2);}
+  if(D.k===AVALANCHE&&el>D_WARN-3){
+    const L=D.R+30,fr=avFront(),grow=smoothstep(D_WARN-3,D_WARN,el)*(1-smoothstep(D.dur-1,D.dur,el)),n=Math.ceil(L*2/5),cnt=Math.min(290,n*3),rng=mulberry32(D.seed);
+    avMesh.visible=true;avMesh.count=cnt;
+    for(let i=0;i<cnt;i++){
+      const row=i%3,lat=-L+(Math.floor(i/3)+rng())*5,r=(row===1?rand0(rng,3.6,5.4):rand0(rng,2.2,3.8)),al=fr-1-row*3+Math.sin(el*3+i)*0.8,x=D.cx+D.dx*al-D.dz*lat,z=D.cz+D.dz*al+D.dx*lat,h=heightAt(x,z);
+      const gone=h===VOID||Math.abs(x)>HALF||Math.abs(z)>HALF,y=h+r*0.35+(row===1?2.6:0)+Math.abs(Math.sin(el*5+i*1.7))*1.2;
+      putInst(avMesh,i,x,gone?-900:y,z,gone?0.001:r*grow,gone?0.001:r*grow,el*4+i,Math.atan2(D.dx,D.dz));
+      if(!gone&&Math.random()<dt*7&&cp.distanceToSquared(_dp.set(x,y,z))<170*170)SMK.emit(x,y+r*0.6,z,D.dx*D.v*0.6+rand(-3,3),rand(2,8),D.dz*D.v*0.6+rand(-3,3),rand(1.2,2.4),r*0.8,r*2.6,0.97,0.98,1,0.88,0.92,1,0.75*grow,0.8,3,2);}
+    avMesh.instanceMatrix.needsUpdate=true;
+    const al=Math.abs((cp.x-D.cx)*D.dx+(cp.z-D.cz)*D.dz-fr);if(elapsed>D.sndT){D.sndT=elapsed+0.3;noiseHit(130,'lowpass',0.8,Math.min(0.9,26/(al+20)));}
+  }
+  if(D.k===ICEFALL){
+    let n=0;for(let i=D.ii;i<D.ice.length&&n<32;i++){const c=D.ice[i],left=c.t-el;if(left>1.8)break;if(holes[cellAt(c.x,c.z)])continue;
+      if(c.y===undefined){c.y=topAt(c.x,c.z);sndWhistle(cp.distanceTo(_dp.set(c.x,c.y,c.z)));}
+      putInst(iceMesh,n,c.x,c.y+left*70,c.z,1.3,1.3,0,i);putInst(iceRing,n,c.x,c.y+0.5,c.z,2.2+left*2.2,1,0,0);n++;
+      if(Math.random()<dt*40)ADD.emit(c.x,c.y+left*70+5,c.z,rand(-1,1),2,rand(-1,1),rand(0.3,0.6),1,0.1,1,2.2,4,0.2,0.6,1.5,0.8,1,0,0);}
+    iceMesh.count=iceRing.count=n;iceMesh.visible=iceRing.visible=n>0;iceMesh.instanceMatrix.needsUpdate=iceRing.instanceMatrix.needsUpdate=true;
+  }
+  if(D.k===TORNADO&&el>D_WARN-3){
+    tornadoAt();const y=groundAt(D.px,D.pz),g=smoothstep(D_WARN-3,D_WARN,el)*(1-smoothstep(D.dur-1.5,D.dur,el)),dir=D.ph[2];
+    tornado.visible=true;tornado.position.set(D.px,y-1,D.pz);tornado.scale.set(Math.max(0.01,g),Math.max(0.01,g),Math.max(0.01,g));
+    funnels.forEach((f,i)=>{f.rotation.y=-dir*el*(5-i);f.position.x=Math.sin(el*2+i)*0.8;f.position.z=Math.cos(el*1.7+i)*0.8;});
+    for(let i=0;i<200;i++){const h=(i*0.29+el*(5+i%5))%58,r=2+h*0.24+(i%7)*0.9,a=dir*el*(7-h*0.06)+i*2.4,s=0.25+(i%5)*0.16;putInst(tornBits,i,Math.cos(a)*r,h,Math.sin(a)*r,s,s,el*5+i,a);}
+    tornBits.instanceMatrix.needsUpdate=true;
+    const cd=cp.distanceTo(_dp.set(D.px,y,D.pz));
+    if(cd<220&&heightAt(D.px,D.pz)!==VOID)for(let n=(isTouch?40:90)*dt+Math.random();n>=1;n--){const a=rand(0,6.28),r=rand(2,9);
+      SMK.emit(D.px+Math.cos(a)*r,y+rand(0,2),D.pz+Math.sin(a)*r,-Math.sin(a)*14*dir,rand(3,10),Math.cos(a)*14*dir,rand(0.8,1.6),1.5,5,0.96,0.97,1,0.85,0.89,0.97,0.6*g,1,0,2);}
+    if(elapsed>D.sndT){D.sndT=elapsed+0.3;noiseHit(420,'bandpass',0.8,Math.min(0.9,30/(cd+15)));}
+  }
+  if(fr&&Math.random()<dt*25){const a=rand(0,6.28),r=rand(2,16),x=cp.x+Math.cos(a)*r,z=cp.z+Math.sin(a)*r;ADD.emit(x,heightAt(x,z)+0.1,z,0,rand(0.5,1.5),0,rand(0.8,1.6),0.16,0.02,1.2,2.6,4,0.4,1,2,1,0.5,0,4);}
+}
+const rand0=(rng,a,b)=>a+(b-a)*rng();
+function disasterText(){
+  if(D.k<0)return'';
+  const el=dEl(),w=DIS[D.k];if(el<D_WARN)return'❄ '+w.n+' IN '+Math.ceil(D_WARN-el);
+  const s='❄ '+w.n+' · '+Math.max(0,Math.ceil(D.dur-el))+'s';if(me.dead)return s;
+  return s+(D.k===BLIZZARD||D.k===AVALANCHE?(D.cover?' · IN COVER':' · FIND COVER'):D.k===FREEZE?' · KEEP MOVING':'');
+}
+
 // ============================================================ NETWORK (PeerJS, one auto lobby per mode)
 const lobbyId=()=>M.on?'xplosive-gun-snow-village-match-v1':'xplosive-gun-snow-village-ffa-v1';
 const net={peer:null,isHost:false,conns:[],hostConn:null,status:'offline',retry:null,gen:0,opening:null};
@@ -1988,7 +2172,7 @@ function tryHost(){
   });
 }
 function hostAccept(c,gen){
-  c.on('open',()=>{if(gen!==net.gen)return;net.conns.push(c);try{if(M.on)c.send(matchMsg());c.send({t:'hist',booms:boomLog});c.send(stateMsg());}catch(e){}});
+  c.on('open',()=>{if(gen!==net.gen)return;net.conns.push(c);try{if(M.on)c.send(matchMsg());c.send({t:'hist',booms:boomLog});if(D.k>=0)c.send(disMsg());c.send(stateMsg());}catch(e){}});
   c.on('data',m=>{if(gen!==net.gen)return;handleMsg(m,c);if(m&&m.t!=='hist')for(const o of net.conns)if(o!==c&&o.open)try{o.send(m);}catch(e){}});
   const drop=()=>{if(gen!==net.gen)return;const i=net.conns.indexOf(c);if(i>=0)net.conns.splice(i,1);if(c.pid){removeRemote(c.pid);for(const o of net.conns)if(o.open)try{o.send({t:'leave',id:c.pid});}catch(e){}}};
   c.on('close',drop);c.on('error',drop);
@@ -2019,6 +2203,7 @@ function handleMsg(m,conn){
   if(!m||!m.t)return;
   switch(m.t){
     case'm':onMatchMsg(m);break;
+    case'dis':onDisMsg(m);break;
     case's':if(m.id===myId)return;if(conn)conn.pid=m.id;upsertRemote(m);break;
     case'shot':{if(m.id===myId)return;const o=new V3(...m.o),v=new V3(...m.v),k=m.k|0,u=m.u|0;spawnProjectile(m.id,o,v,false,k,u,false,!!m.z);
       if(m.sb){const r=remotes.get(m.id);throwSnowballs(m.id,o,m.sb|0,r?r.vel:new V3());}
@@ -2074,7 +2259,7 @@ function addFeed(k,v,fell=false){const d=document.createElement('div');d.classNa
   feed.prepend(d);setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),600);},6000);while(feed.children.length>6)feed.lastChild.remove();}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let bannerT=0;function banner(t,sub=''){$('banner').textContent=t;$('bannersub').textContent=sub;bannerT=sub?2.8:1.8;}
-let hitT=0;function showHit(){hitT=0.25;sndHit();}
+let hitT=0,hitBig=false;function showHit(snipe=false){hitBig=snipe||(hitBig&&hitT>0);hitT=hitBig?0.5:0.25;sndHit();if(snipe)tone('sine',1900,700,0.3,0.2);}
 let vigT=0;
 const slc=$('speedlines'),slx=slc.getContext('2d');
 function resizeSL(){slc.width=innerWidth;slc.height=innerHeight;}resizeSL();
@@ -2088,7 +2273,7 @@ let hudT=0;
 function updateHUD(dt){
   hudT+=dt;
   $('cdring').style.setProperty('--p',(gunOut?0:100*(1-me.cool/me.cdMax)).toFixed(0)+'%');
-  hitT=Math.max(0,hitT-dt);$('hitm').style.opacity=hitT>0?1:0;
+  hitT=Math.max(0,hitT-dt);$('hitm').style.opacity=hitT>0?1:0;$('hitm').style.scale=hitBig?2:1;
   bannerT=Math.max(0,bannerT-dt);$('banner').style.opacity=$('bannersub').style.opacity=Math.min(1,bannerT*2);
   $('snowhit').style.opacity=Math.min(1,snowT*1.3);
   vigT=Math.max(0,vigT-dt*0.8);$('vignette').style.opacity=Math.max(vigT,me.hp<0.35*maxHp()&&!me.dead?0.35+Math.sin(elapsed*6)*0.1:0);
@@ -2097,6 +2282,7 @@ function updateHUD(dt){
   $('hptext').innerHTML=Math.max(0,Math.ceil(me.hp))+'<small>HEALTH</small>';$('hpfill').style.width=clamp(me.hp/maxHp()*100,0,100)+'%';
   $('speed').innerHTML=Math.round(me.speed*3.6)+'<small>KM/H'+(me.sliding&&me.onGround?' · SLIDING':'')+'</small>';
   const mt=matchText();$('matchbar').style.display=mt?'block':'none';if($('matchbar').textContent!==mt)$('matchbar').textContent=mt;
+  const dx=disasterText();$('disbar').style.display=dx?'block':'none';$('disbar').classList.toggle('low',!!mt);if($('disbar').textContent!==dx)$('disbar').textContent=dx;
   $('mode').textContent=fpMode?'FIRST PERSON · V':'THIRD PERSON · V';
   let ph='';for(let i=0;i<UPG.length;i++)if(me.up[i]>0)ph+=`<div class="pu" style="--c:${UPG[i].c}">${UPG[i].n}<small>${Math.ceil(me.up[i])}s</small><i style="width:${(me.up[i]/UP_DUR*100).toFixed(1)}%"></i></div>`;
   if(me.throws>0||gunOut)ph+=`<div class="pu" style="--c:${UPG[GREN].c}">GUN GRENADE ×${me.throws}<small>${gunOut?'gun is flying!':isTouch?'tap THROW':'press G'}</small></div>`;
@@ -2174,7 +2360,7 @@ function ambient(dt){
     ADD.emit(x,heightAt(x,z)+0.05,z,0,0,0,rand(0.15,0.4),0.07,0.03,2.5,2.7,3.2,1,1.2,1.6,0.9,0,0,4);}
   // lamp glow motes
   if(Math.random()<dt*3){const a=rand(0,6.28),r=rand(3,25);ADD.emit(camera.position.x+Math.cos(a)*r,camera.position.y+rand(-2,6),camera.position.z+Math.sin(a)*r,WIND.x*0.5,rand(-0.3,0.3),WIND.z*0.5,rand(3,6),0.05,0.05,1.5,1.7,2.2,1,1.2,1.6,0.6,0.1,0.05,4);}
-  if(AC){windGain.gain.value=lerp(windGain.gain.value,0.025+clamp(me.speed/90,0,1)*0.35,0.1);
+  if(AC){windGain.gain.value=lerp(windGain.gain.value,0.025+clamp(me.speed/90,0,1)*0.35+D.storm*(D.cover?0.2:0.45),0.1);
     slideGain.gain.value=lerp(slideGain.gain.value,me.sliding&&me.onGround&&!me.dead?clamp(me.speed/50,0.05,0.4):0,0.2);slideFilt.frequency.value=1500+me.speed*40;}
 }
 
@@ -2284,6 +2470,7 @@ let lastFrame=performance.now();
 function frame(){
   requestAnimationFrame(frame);lastFrame=performance.now();updateMatch();
   const dt=Math.min(0.05,clock.getDelta());elapsed+=dt;
+  updateDisaster(dt);
   if(playing)updateMe(dt);
   else{me.yaw+=dt*0.05;me.pos.set(Math.sin(elapsed*0.05)*60,heightAt(Math.sin(elapsed*0.05)*60,Math.cos(elapsed*0.05)*60)+25,Math.cos(elapsed*0.05)*60);me.pitch=-0.25;}
   updateRemotes(dt);
